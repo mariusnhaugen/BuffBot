@@ -69,7 +69,55 @@ Forever has no `GetTalentTabInfo`: `/bb status` in a party errored on it (2.6.10
 
 `/dump GetTalentTabInfo, GetNumTalentTabs, GetSpecialization, GetInspectSpecialization, C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfo, C_ClassTalents`
 
-Result:
+Result (2026-11-25):
+`GetTalentTabInfo`, `GetNumTalentTabs` and `GetSpecialization` are nil. `GetInspectSpecialization` and `C_SpecializationInfo.GetSpecializationInfo` are functions. `C_ClassTalents` is retail's, with loadouts, starter builds and hero talent specs (`GetActiveConfigID`, `GetActiveHeroTalentSpec`, `GetTraitTreeForSpec`, ...)
+
+### Talents through C_Traits (TODO 50, 40)
+
+`C_Traits` works for the Legacy tree ([result](PROBE_RESULTS.md#legacy-tree-trait-config)), and `C_ClassTalents.GetActiveConfigID()` returns a config. On retail, Inspect fills a config of its own (`Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID`, -1), read the same way. Does Forever do both, and do talent names show which job a Feral Druid or Enhancement Shaman does?
+
+Two helpers first, each one line (the chat box takes 255 characters):
+
+`/run BBS=function(c,n) local T=C_Traits local i=T.GetNodeInfo(c,n) local e=i.activeEntry if e and i.currentRank>0 then local s=T.GetDefinitionInfo(T.GetEntryInfo(c,e.entryID).definitionID).spellID return s and C_Spell.GetSpellName(s) or "?" end end`
+
+`/run BBL=function(c) for _,t in ipairs(C_Traits.GetConfigInfo(c).treeIDs) do for _,n in ipairs(C_Traits.GetTreeNodes(t)) do local s=BBS(c,n) if s then print(t,s) end end end end`
+
+1. Your own talents: `/run BBL(C_ClassTalents.GetActiveConfigID())`. Does it list the talents you've taken, by tree?
+   - Result (2026-11-25): yes, the talent names, all on one tree (1089), not in tree order. One tree for the class, as on retail, so the tree doesn't give the spec; the talent names have to.
+2. Inspected talents: target a group member, `/run NotifyInspect("target")`, wait a second, then `/dump Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID, GetInspectSpecialization("target")` and `/run BBL(-1)`. Does it list their talents?
+   - Result (2026-11-25, a Hunter in the party, several zones away): `-1` and spec `1485`; `BBL(-1)` listed their talents on tree 1091 (Strider Kick, Trueshot Aura, Lone Wolf, ...). Inspected talents can be read.
+3. Spec: `/dump C_SpecializationInfo.GetSpecialization and C_SpecializationInfo.GetSpecialization(), C_ClassTalents.GetActiveHeroTalentSpec()`
+   - Result (2026-11-25, a 9/32/10 Feral Druid): `1`, and nil for the hero spec. Spec 1 is Balance on retail, so the spec doesn't follow the points. 1485 isn't a retail spec ID, and `SPEC_ROLES` in `Roles.lua` only knows retail's, so it never matches. Probably one spec per class; see step 4.
+4. Spec names: `/dump GetSpecializationInfoByID(1485)`, then `/dump C_SpecializationInfo.GetSpecializationInfo(1)`
+   - Result (2026-11-25): one spec per class, named after it: 1485 is "Hunter" and the Druid's spec 1 is 1484 "Druid", both with role `DAMAGER`. Specs say nothing about the job; only the talents do.
+
+Result: inspected talents can be read through `C_Traits` with config -1, from one tree per class, so a role has to come from which talents are taken (Stormstrike, Leader of the Pack, ...), not from points per tree or the spec. `SPEC_ROLES` and `TalentRole` in `Roles.lua` can't work on Forever.
+
+### Inspect at any range (TODO 50)
+
+On retail, group members can be inspected from anywhere. Inspect only runs for Paladins in a raid today; working at any range would let it run in parties too.
+
+Watch for `INSPECT_READY`: `/run local f=CreateFrame("Frame") f:RegisterEvent("INSPECT_READY") f:SetScript("OnEvent",function(_,_,g) print("INSPECT_READY",g,g==UnitGUID("party1")) end)`
+
+With `party1` far away (another zone if you can): `/dump CanInspect("party1")`, then `/run NotifyInspect("party1")`. Does `INSPECT_READY` print `true`, and does `/run BBL(-1)` list their talents?
+
+Result (2026-11-25): a party member several zones away was inspected from the party frame target: `BBL(-1)`, the spec and item links all came back. `CanInspect("party1")` is `true` at that range too, so the queue in `Roles.lua` can inspect anyone in the group, wherever they are.
+
+### The inspect talent window (TODO 50)
+
+On retail, someone's talents open in a window of their own, separate from `InspectFrame`. BuffBot's Inspect queue only waits while `InspectFrame` is shown, so it could change the target of that window while you're reading it.
+
+Inspect someone and open their talents, then `/dump PlayerSpellsFrame and PlayerSpellsFrame:IsShown(), ClassTalentFrame and ClassTalentFrame:IsShown(), InspectFrame and InspectFrame:IsShown()`. If neither name is right, `/fstack` over the window gives it. Then, with the window still open, `/run NotifyInspect("party2")` on someone else: does the window change or go blank?
+
+Result (2026-11-25): the Inspect window has no talents button; "View Talents" opens them. The dump printed `true, false`. With that window open, `NotifyInspect` on another player switches it to the new player, so the Inspect queue would take over the window. `MayInspect` has to wait while it's shown too.
+
+### Item links after Inspect (TODO 40, 50)
+
+A backup for talents that don't match the job: a two-hander or a second weapon means melee.
+
+After inspecting a group member (near and far): `/dump GetInventoryItemLink("target",16), GetInventoryItemLink("target",17)`
+
+Result (2026-11-25, a party member several zones away): item links come back.
 
 ### Party blessings by group role (2.6.10)
 
