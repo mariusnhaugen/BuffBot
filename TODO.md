@@ -56,19 +56,6 @@ commit.
   button (`SetSize`, out of combat only), and the text changes the font
   size of the suggestion list. Both use the game's own slider, with no
   library.
-- 36. Share out other classes' raid buffs, as the Paladins' blessings are
-  (29). Two Mages both offer Arcane Intellect to the whole raid; they could
-  split it by subgroup instead (Mage A groups 1–4, B 5–8), and the same for
-  Priests' Fortitude and Druids' Mark of the Wild. Two ways:
-  - Over add-on messages, like the `BB:v1` slots: each caster announces
-    the groups they cover. Handles casters without BuffBot, but non-Paladin
-    messages need a protocol change (as in 33).
-  - Deterministic, no messages: every BuffBot caster of the class sorts
-    the raid's casters by name and takes its share of the groups. Simpler,
-    but it can't tell who runs BuffBot, so groups assigned to a caster
-    without it go unbuffed unless they're covered after a timeout.
-  - Group versions (Arcane Brilliance etc.) cover one subgroup per cast,
-    so splitting by subgroup fits them.
 - 34. A window for checking the raid's roles and fixing wrong ones.
   `/bb raid` prints roles and their sources to chat, but a long raid is
   hard to read there and a fix means typing `/bb role <name> <role>` per
@@ -155,6 +142,10 @@ commit.
 
 ### Future feature suggestions
 
+- 36. Share out other classes' raid buffs (distant future). Raid buffs
+  are raid-wide, so there's nothing to split by subgroup. The scope is more
+  like hiding the buff for some of the casters (two Mages: only one is
+  offered Arcane Intellect). Not decided yet.
 - 44. Oil reminders (distant future). Remind players to apply a mana or
   wizard oil, building on 43, along the lines of the eat reminder (42).
 - 49. Pick Paladin auras by spell power (distant future), for Retribution
