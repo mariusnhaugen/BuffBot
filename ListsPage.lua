@@ -11,9 +11,9 @@ local ROLE_NAMES = { tank = "Tank", melee = "Melee", ranged = "Ranged", caster =
 -- Each list is a title over an inset box, as Baganator's lists are. PAD is
 -- the space inside the box, COLUMN_GAP the space between boxes.
 local ROW_HEIGHT, HEADER_HEIGHT, GAP, PAD, COLUMN_GAP = 22, 20, 20, 4, 16
-local LEFT, COLUMN_WIDTH, SECTION_GAP = 16, 192, 26
--- The fixed title, intro and Reset all above the scrolling lists
-local TOP = 76
+local Page = BuffBot.SettingsPage
+local LEFT, COLUMN_WIDTH, SECTION_GAP = Page.LEFT, 192, 26
+local SetTooltip, Text = Page.SetTooltip, Page.Text
 
 -- An atlas: the red no-entry sign Baganator uses for its delete buttons
 local ON_ICON = "transmog-icon-remove"
@@ -66,15 +66,6 @@ local function ClassTitle(class)
     local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
     if color and color.colorStr then return "|c" .. color.colorStr .. name .. "|r" end
     return name
-end
-
-local function SetTooltip(frame, text)
-    frame:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(text, 1, 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
 local function ArrowButton(parent, direction)
@@ -271,35 +262,22 @@ local function Grid(page, parent, kind, keys, titleOf, y)
     return y - lines * (rowHeight + GAP) + GAP
 end
 
-local function Text(parent, font, text, y)
-    local line = parent:CreateFontString(nil, "ARTWORK", font)
-    line:SetPoint("TOPLEFT", LEFT, y)
-    line:SetPoint("RIGHT", parent, "RIGHT", -LEFT, 0)
-    line:SetJustifyH("LEFT")
-    line:SetText(text)
-    return line
-end
-
 StaticPopupDialogs.BUFFBOT_RESET_LISTS = {
     text = "Reset every list on this page?",
     button1 = YES or "Yes",
     button2 = NO or "No",
-    OnAccept = function(_, page) page:ResetAll() end,
+    OnAccept = function(_, page) page:OnDefault() end,
     timeout = 0,
     whileDead = true,
     hideOnEscape = true,
 }
 
--- A canvas page: title, intro and a Reset all button that stay put, and
--- below them an area with what build adds, which scrolls when scrolls is
--- set. build gets the area and the y to start from, and returns the y below
--- the last thing it added.
+-- A page with a Reset all button by the title, for the lists of kinds.
+-- build gets the page's area and the y to start from, and returns the y
+-- below the last thing it added.
 local function CreatePage(title, intro, kinds, scrolls, build)
-    local page = CreateFrame("Frame")
+    local page = Page.Create(title, intro, scrolls)
     page.lists = {}
-
-    Text(page, "GameFontHighlightHuge", title, -12)
-    Text(page, "GameFontHighlightSmall", intro, -42)
 
     local resetAll = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
     resetAll:SetSize(100, 22)
@@ -308,39 +286,15 @@ local function CreatePage(title, intro, kinds, scrolls, build)
     resetAll:SetScript("OnClick", function() StaticPopup_Show("BUFFBOT_RESET_LISTS", nil, nil, page) end)
     page.resetAll = resetAll
 
-    local content
-    if scrolls then
-        -- The template's scroll bar hangs off the right edge, so leave room
-        local scroll = CreateFrame("ScrollFrame", nil, page, "UIPanelScrollFrameTemplate")
-        scroll:SetPoint("TOPLEFT", 0, -TOP)
-        scroll:SetPoint("BOTTOMRIGHT", -28, 8)
-        content = CreateFrame("Frame", nil, scroll)
-        scroll:SetScrollChild(content)
-        scroll:SetScript("OnSizeChanged", function(_, width) content:SetWidth(width) end)
-        page.scroll = scroll
-    else
-        content = CreateFrame("Frame", nil, page)
-        content:SetPoint("TOPLEFT", 0, -TOP)
-        content:SetPoint("RIGHT")
-    end
-    page.content = content
-
     function page:Refresh()
         for _, list in ipairs(self.lists) do list:Refresh() end
     end
-    function page:ResetAll()
+    function page:Reset()
         for _, kind in ipairs(kinds) do BuffBot.ResetLists(kind) end
-        self:Refresh()
     end
-    -- What the Settings window calls on a canvas page: its Defaults button
-    -- asks first, so there's no second popup here
-    page.OnDefault = page.ResetAll
-    page.OnRefresh = page.Refresh
-    page.OnCommit = function() end
-    page:SetScript("OnShow", page.Refresh)
 
-    local bottom = build(page, content, -4)
-    content:SetSize(LEFT + 3 * COLUMN_WIDTH, -bottom + 12)
+    local bottom = build(page, page.content, -4)
+    page.content:SetSize(LEFT + 3 * COLUMN_WIDTH, -bottom + 12)
     return page
 end
 
@@ -380,6 +334,6 @@ function BuffBot.RegisterListPages(category)
         end)
 
     BuffBot.listPages = { cast = cast, blessing = blessing }
-    Settings.RegisterCanvasLayoutSubcategory(category, cast, "Class Buff Order")
-    Settings.RegisterCanvasLayoutSubcategory(category, blessing, "Paladin Blessings")
+    Page.Register(cast, "Class Buff Order", category)
+    Page.Register(blessing, "Paladin Blessings", category)
 end

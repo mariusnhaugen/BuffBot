@@ -102,22 +102,12 @@ end
 -- results then called the protected IsUserOAuthed() with BuffBot blamed.
 -- Search skips canvas pages.
 
-local LEFT, CONTROL_X, CONTROL_WIDTH = 16, 300, 220
+local Page = BuffBot.SettingsPage
+local LEFT, CONTROL_X, CONTROL_WIDTH = Page.LEFT, 300, 220
 local ROW_HEIGHT, HEADER_HEIGHT, TEXT_HEIGHT = 32, 40, 20
--- The title stays put above the scrolling rows
-local TOP = 44
+local SetTooltip = Page.SetTooltip
 
 local CAST_BINDING = "CLICK BUFFBOT_MacroButton:LeftButton"
-
-local function SetTooltip(frame, title, text)
-    frame:HookScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(title, 1, 1, 1)
-        GameTooltip:AddLine(text, nil, nil, nil, true)
-        GameTooltip:Show()
-    end)
-    frame:HookScript("OnLeave", function() GameTooltip:Hide() end)
-end
 
 -- A setting: tbl[key], with its default. SetValue runs onChange when the
 -- value changes, or with force set even when it doesn't.
@@ -156,10 +146,7 @@ local BUILD = {
     text = function(parent, control)
         local row = CreateFrame("Frame", nil, parent)
         row:SetHeight(TEXT_HEIGHT)
-        local line = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-        line:SetPoint("TOPLEFT", LEFT, 0)
-        line:SetPoint("RIGHT", -LEFT, 0)
-        line:SetJustifyH("LEFT")
+        local line = Page.Text(row, "GameFontHighlightSmall", "", 0)
         control.frame, control.line = row, line
         function control:Refresh() line:SetText(self.text()) end
         return TEXT_HEIGHT
@@ -216,46 +203,29 @@ local BUILD = {
     end,
 }
 
--- The page: a title that stays put, and the controls in a scrolling area below
+-- The page: the controls in order down its scrolling area
 local function BuildPage(controls)
-    local page = CreateFrame("Frame")
-    local title = page:CreateFontString(nil, "ARTWORK", "GameFontHighlightHuge")
-    title:SetPoint("TOPLEFT", LEFT, -12)
-    title:SetText("BuffBot")
-
-    -- The template's scroll bar hangs off the right edge, so leave room
-    local scroll = CreateFrame("ScrollFrame", nil, page, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 0, -TOP)
-    scroll:SetPoint("BOTTOMRIGHT", -28, 8)
-    local content = CreateFrame("Frame", nil, scroll)
-    scroll:SetScrollChild(content)
-    scroll:SetScript("OnSizeChanged", function(_, width) content:SetWidth(width) end)
+    local page = Page.Create("BuffBot", nil, true)
 
     local y = 0
     for _, control in ipairs(controls) do
-        local height = BUILD[control.kind](content, control)
+        local height = BUILD[control.kind](page.content, control)
         control.frame:SetPoint("TOPLEFT", 0, -y)
         control.frame:SetPoint("RIGHT")
         y = y + height
     end
-    content:SetHeight(y + 8)
+    page.content:SetHeight(y + 8)
 
     function page:Refresh()
         for _, control in ipairs(controls) do
             if control.Refresh then control:Refresh() end
         end
     end
-    -- What the Settings window calls on a canvas page. Its Defaults button
-    -- asks first.
-    function page:OnDefault()
+    function page:Reset()
         for _, control in ipairs(controls) do
             if control.setting then control.setting:SetValue(control.setting.default) end
         end
-        self:Refresh()
     end
-    page.OnRefresh = page.Refresh
-    page.OnCommit = function() end
-    page:SetScript("OnShow", page.Refresh)
     return page
 end
 
@@ -389,7 +359,6 @@ function BuffBot.RegisterSettings()
     addDropdown("ROGUE_POISON_OFFHAND", "Rogue off hand poison",
         "The poison for your off hand. Another poison is used if you run out.", BuffBot.PoisonTypes, BuffBot.PoisonName)
 
-    category = Settings.RegisterCanvasLayoutCategory(BuildPage(controls), "BuffBot")
-    Settings.RegisterAddOnCategory(category)
+    category = Page.Register(BuildPage(controls), "BuffBot")
     BuffBot.RegisterListPages(category)
 end

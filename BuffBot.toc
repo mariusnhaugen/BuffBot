@@ -18,5 +18,6 @@ Lists.lua
 Interface.lua
 BuffBot.lua
 Tracking.lua
+SettingsPage.lua
 ListsPage.lua
 Config.lua
