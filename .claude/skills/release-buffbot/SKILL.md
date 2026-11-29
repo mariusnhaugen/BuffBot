@@ -133,19 +133,19 @@ log (`gh run view <id> --log-failed`). CurseForge may lag a few minutes.
 
 ## 10. Clean up
 
-**Ask**, then delete the merged local branches (the feature branch and
-`release/*`) with `git branch -d`, never `-D`. They are usually local only;
+**Ask**, then delete the merged local branches (`release/X.Y.Z`, and any
+other branch merged into it) with `git branch -d`, never `-D`. They are usually local only;
 check `git branch -a` before touching remotes.
 
 ## 11. Start the next thing
 
-**Ask** what's next, to name the branch (`feat/<short-name>`, or `fix/...`
-for a bug). If they don't know yet, suggest `feat/next`, which can be renamed
-later with `git branch -m`. Then branch off the released main and check it out:
+The next branch is named for the release it will become, which then sets
+that release's version (step 3). **Ask** for the next version; don't suggest
+one from rules. Then branch off the released main and check it out:
 
 ```sh
 git switch main
-git switch -c feat/<short-name>
+git switch -c release/<next X.Y.Z>
 git status -sb
 ```
 
