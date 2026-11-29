@@ -1,10 +1,9 @@
 # BuffBot
 
-## Unreleased
+## 2.7.1
 
-- Fixed an `IsUserOAuthed()` error blamed on BuffBot when searching in Settings.
-- Set your cast key from the BuffBot settings page with the new Cast key button.
-- BuffBot Cast now has its own BuffBot section in Key Bindings, instead of AddOns.
+- Went back to the old way of implementing settings because the new one is full of bugs (ty blizz) 
+- Selfishly renamed the keybind section to BuffBot 
 
 ## 2.7.0 
 
