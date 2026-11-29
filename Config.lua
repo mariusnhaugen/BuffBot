@@ -109,6 +109,35 @@ local SetTooltip = Page.SetTooltip
 
 local CAST_BINDING = "CLICK BUFFBOT_MacroButton:LeftButton"
 
+-- The cast button's key. Taking the key goes through BuffBot's own frame,
+-- not Blizzard's binding code, which ran tainted when it was on this page.
+-- Binding is blocked in combat, so the button greys out then.
+
+local MODIFIER_KEYS = { LSHIFT = true, RSHIFT = true, LCTRL = true, RCTRL = true, LALT = true, RALT = true,
+    UNKNOWN = true }
+-- Mouse buttons that can be bound, by their click name
+local MOUSE_KEYS = { MiddleButton = "BUTTON3", Button4 = "BUTTON4", Button5 = "BUTTON5" }
+
+local function KeyText(key)
+    return GetBindingText and GetBindingText(key) or key
+end
+
+-- Binds key to the cast button in place of its keys before, or just clears
+-- them without a key. Saved to the binding set Key Bindings uses.
+function BuffBot.SetCastKey(key)
+    if InCombatLockdown() then return end
+    for _, old in ipairs({ GetBindingKey(CAST_BINDING) }) do SetBinding(old) end
+    if key then
+        local previous = GetBindingAction(key)
+        SetBinding(key, CAST_BINDING)
+        if previous and previous ~= "" and previous ~= CAST_BINDING then
+            local name = GetBindingName and GetBindingName(previous) or previous
+            print("BuffBot: " .. KeyText(key) .. " rebound. " .. name .. " unbound!")
+        end
+    end
+    SaveBindings(GetCurrentBindingSet())
+end
+
 -- A setting: tbl[key], with its default. SetValue runs onChange when the
 -- value changes, or with force set even when it doesn't.
 local function NewSetting(key, label, tbl, default, onChange)
@@ -188,6 +217,97 @@ local BUILD = {
         SetTooltip(dropdown, control.label, control.tooltip)
         control.widget = dropdown
         function control:Refresh() dropdown:GenerateMenu() end
+        return ROW_HEIGHT
+    end,
+    keybind = function(parent, control)
+        local row = Row(parent, control)
+        -- Dark like the Key Bindings page's buttons: the same base template,
+        -- without the binding code on top of it
+        local button = CreateFrame("Button", nil, row, "UIMenuButtonStretchTemplate")
+        button:SetSize(CONTROL_WIDTH, 22)
+        button:SetPoint("LEFT", CONTROL_X, 0)
+        button:SetNormalFontObject("GameFontHighlightSmall")
+        button:SetHighlightFontObject("GameFontHighlightSmall")
+        button:SetDisabledFontObject("GameFontDisableSmall")
+        button:RegisterForClicks("AnyUp")
+        -- The blue glow while it waits for a key
+        local glow = button:CreateTexture(nil, "OVERLAY")
+        glow:SetTexture("Interface\\Buttons\\UI-Silver-Button-Select")
+        glow:SetBlendMode("ADD")
+        glow:SetSize(CONTROL_WIDTH - 10, 20)
+        glow:SetPoint("CENTER", 0, -3)
+        glow:Hide()
+        SetTooltip(button, control.label, control.tooltip)
+        control.widget = button
+
+        -- PLAYER_REGEN_DISABLED can come before the lockdown starts
+        local function InCombat() return button.combat or InCombatLockdown() end
+
+        local function Show()
+            local key = GetBindingKey(CAST_BINDING)
+            if button.listening then
+                button:SetText("Press a key")
+            elseif key then
+                button:SetText(KeyText(key))
+            else
+                button:SetText("|cff808080" .. (NOT_BOUND or "Not Bound") .. "|r")
+            end
+            button:SetEnabled(not InCombat())
+        end
+
+        local function Listen(on)
+            button.listening = on
+            button:EnableKeyboard(on)
+            glow:SetShown(on)
+            Show()
+        end
+        control.Listen = Listen
+
+        -- Shift, Ctrl and Alt on their own wait for the key they go with
+        button:SetScript("OnKeyDown", function(_, key)
+            if InCombat() or key == "ESCAPE" then
+                Listen(false)
+                return
+            end
+            if MODIFIER_KEYS[key] then return end
+            local chord = (IsAltKeyDown() and "ALT-" or "") .. (IsControlKeyDown() and "CTRL-" or "")
+                .. (IsShiftKeyDown() and "SHIFT-" or "") .. key
+            Listen(false)
+            BuffBot.SetCastKey(chord)
+            Show()
+        end)
+        button:SetScript("OnClick", function(_, mouse)
+            if button.listening and MOUSE_KEYS[mouse] then
+                button:GetScript("OnKeyDown")(button, MOUSE_KEYS[mouse])
+            elseif mouse == "RightButton" then
+                Listen(false)
+                BuffBot.SetCastKey(nil)
+                Show()
+            else
+                Listen(not button.listening)
+            end
+        end)
+        button:SetScript("OnHide", function() Listen(false) end)
+
+        -- Keys taken while listening don't reach the game. Set once, out of
+        -- combat: it can't change in combat.
+        button:SetPropagateKeyboardInput(false)
+        button:EnableKeyboard(false)
+        button:RegisterEvent("PLAYER_REGEN_DISABLED")
+        button:RegisterEvent("PLAYER_REGEN_ENABLED")
+        button:RegisterEvent("UPDATE_BINDINGS")
+        button:SetScript("OnEvent", function(_, event)
+            if event == "PLAYER_REGEN_DISABLED" then
+                button.combat = true
+                Listen(false)
+            elseif event == "PLAYER_REGEN_ENABLED" then
+                button.combat = false
+                Show()
+            else
+                Show()
+            end
+        end)
+        control.Refresh = Show
         return ROW_HEIGHT
     end,
     button = function(parent, control)
@@ -271,15 +391,8 @@ function BuffBot.RegisterSettings()
         return "/bb or /buffbot opens this page. Alt+drag to move button. /bb help for more commands."
     end })
 
-    -- The game's keybind row only works on a vertical page, so this only
-    -- says where to set the key
-    add({ kind = "text", binding = true, text = function()
-        local key = GetBindingKey(CAST_BINDING)
-        if key then
-            return "Cast key: |cffffd200" .. key .. "|r. Change it in Key Bindings, under AddOns."
-        end
-        return "Cast key: none. Set one in Key Bindings, under AddOns, or click the button."
-    end })
+    add({ kind = "keybind", label = "Cast key",
+        tooltip = "Click, then press a key to cast BuffBot's button with it. Escape cancels, right-click clears it. It replaces whatever the key did before. Also under Key Bindings > AddOns. Can't be changed in combat." })
 
     addCheckbox("HIDE_ICON", "Hide Icon",
         "Hides the button icon for text-only buffing. The keybind (Key Bindings > AddOns) and the text still work.",

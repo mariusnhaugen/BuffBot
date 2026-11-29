@@ -381,7 +381,7 @@ local M = {}
 --   raid    start in a raid
 --   translate  function mapping English spell names to the client's names
 --   name    the player's full name (default "Tester")
---   bindingKeys  keys bound to actions, action -> key (default: none)
+--   keyBindings  key bindings, key -> action (default: none)
 function M.load(opts)
     opts = opts or {}
     local state = State.new(opts.class)
@@ -391,7 +391,7 @@ function M.load(opts)
     state.learnedRanks = opts.ranks
     state:learn(unpack(opts.known or {}))
     if opts.raid then state.group, state.raid = true, true end
-    if opts.bindingKeys then state.bindingKeys = opts.bindingKeys end
+    if opts.keyBindings then state.keyBindings = opts.keyBindings end
 
     local env = setmetatable({}, { __index = _G })
     env._G = env

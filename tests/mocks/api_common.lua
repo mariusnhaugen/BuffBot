@@ -10,7 +10,7 @@ local NOOP_METHODS = {
     "StartMoving", "StopMovingOrSizing", "SetAllPoints", "SetColorTexture",
     "RegisterForClicks", "RegisterForDrag", "SetFrameStrata",
     "SetPushedTexture", "SetDisabledTexture", "SetHighlightTexture", "SetJustifyH", "SetWordWrap",
-    "SetHighlightAtlas", "SetMotionScriptsWhileDisabled", "LockHighlight", "UnlockHighlight", "SetTexCoord", "SetScrollChild",
+    "SetHighlightAtlas", "SetMotionScriptsWhileDisabled", "EnableKeyboard", "SetPropagateKeyboardInput", "SetNormalFontObject", "SetHighlightFontObject", "SetDisabledFontObject", "SetBlendMode", "LockHighlight", "UnlockHighlight", "SetTexCoord", "SetScrollChild",
 }
 
 local Region = {}
@@ -164,6 +164,7 @@ return function(state, env)
     env.__state = state
     state.templates.SecureActionButtonTemplate = function() end
     state.templates.UIPanelButtonTemplate = function() end
+    state.templates.UIMenuButtonStretchTemplate = function() end
     state.templates.UICheckButtonTemplate = function() end
     state.templates.InsetFrameTemplate = function() end
     state.templates.UIPanelScrollFrameTemplate = function() end
@@ -365,6 +366,8 @@ return function(state, env)
 
     function env.IsShiftKeyDown() return state.shiftDown == true end
 
+    function env.IsControlKeyDown() return state.ctrlDown == true end
+
     -- Popups accept straight away, unless state.declinePopups is set
     env.StaticPopupDialogs = {}
     function env.StaticPopup_Show(name, _, _, data)
@@ -421,8 +424,25 @@ return function(state, env)
         OpenToCategory = function(id) state.openedCategory = id end,
     }
 
-    -- The keys bound to an action, from state.bindingKeys
-    function env.GetBindingKey(action) return state.bindingKeys[action] end
+    -- Key bindings: state.keyBindings is key -> action. SaveBindings keeps
+    -- the set it saved to in state.savedBindingSet.
+    function env.GetBindingKey(action)
+        local keys = {}
+        for key, bound in pairs(state.keyBindings) do
+            if bound == action then table.insert(keys, key) end
+        end
+        table.sort(keys)
+        return unpack(keys)
+    end
+    function env.GetBindingAction(key) return state.keyBindings[key] or "" end
+    function env.SetBinding(key, action)
+        if state.combat then error("SetBinding() is blocked in combat") end
+        state.keyBindings[key] = action
+    end
+    function env.SaveBindings(set) state.savedBindingSet = set end
+    function env.GetCurrentBindingSet() return 2 end
+    function env.GetBindingText(key) return key end
+    function env.GetBindingName(action) return "Name of " .. action end
 
     -- Misc
     env.SlashCmdList = {}

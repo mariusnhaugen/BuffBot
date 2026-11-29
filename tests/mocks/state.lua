@@ -63,7 +63,7 @@ function State.new(class)
         frames = {},
         templates = {},
         categories = {},
-        bindingKeys = {}, -- action -> the key bound to it
+        keyBindings = {}, -- key -> the action bound to it
         openedCategory = nil,
     }, State)
 end

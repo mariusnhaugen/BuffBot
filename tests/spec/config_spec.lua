@@ -234,14 +234,14 @@ describe("settings panel", function()
         for _, control in ipairs(h.ns.settingsControls) do
             if control.kind == "header" then
                 table.insert(order, control.label)
-            elseif control.kind == "text" or control.kind == "button" then
+            elseif control.kind == "text" or control.kind == "button" or control.kind == "keybind" then
                 table.insert(order, control.kind)
             elseif control.label == "Auto tracking" or control.label == "Auto Find Treasure"
                 or control.label == "Buff your group" then
                 table.insert(order, control.label)
             end
         end
-        assert.same({ "text", "text", "button", "Tracking", "Auto tracking", "Auto Find Treasure", "Group",
+        assert.same({ "text", "keybind", "button", "Tracking", "Auto tracking", "Auto Find Treasure", "Group",
             "Buff your group", "Class Settings" }, order)
     end)
 
@@ -265,18 +265,94 @@ describe("settings panel", function()
             h.ns.settingsControls[1].line:GetText())
     end)
 
-    it("follows the line with the cast key and where to change it", function()
-        local h = Addon.load({ bindingKeys = { ["CLICK BUFFBOT_MacroButton:LeftButton"] = "F" } })
+    local CAST = "CLICK BUFFBOT_MacroButton:LeftButton"
+
+    -- The cast key button, with the page shown
+    local function keyButton(h)
         showPage(h)
-        local text = h.ns.settingsControls[2].line:GetText()
-        assert.is_truthy(text:find("|cffffd200F|r", 1, true))
-        assert.is_truthy(text:find("Key Bindings, under AddOns", 1, true))
+        for _, control in ipairs(h.ns.settingsControls) do
+            if control.kind == "keybind" then return control.widget end
+        end
+        error("no cast key row")
+    end
+
+    local function press(button, key) button:GetScript("OnKeyDown")(button, key) end
+
+    it("shows the cast key on its row, or that none is bound", function()
+        local h = Addon.load({ keyBindings = { F = CAST } })
+        assert.equal("F", keyButton(h):GetText())
+        h = Addon.load()
+        assert.is_truthy(keyButton(h):GetText():find("Not Bound", 1, true))
     end)
 
-    it("says when no cast key is set", function()
+    it("click, then a key, binds it to the cast button in place of the old key", function()
+        local h = Addon.load({ keyBindings = { F = CAST } })
+        local button = keyButton(h)
+        button:Click("LeftButton")
+        assert.equal("Press a key", button:GetText())
+        press(button, "G")
+        assert.equal(CAST, h.state.keyBindings.G)
+        assert.is_nil(h.state.keyBindings.F)
+        assert.equal(2, h.state.savedBindingSet)
+        assert.equal("G", button:GetText())
+    end)
+
+    it("takes Shift, Ctrl and Alt with the key, and waits past them on their own", function()
         local h = Addon.load()
-        showPage(h)
-        assert.is_truthy(h.ns.settingsControls[2].line:GetText():find("Cast key: none", 1, true))
+        local button = keyButton(h)
+        button:Click("LeftButton")
+        h.state.shiftDown, h.state.ctrlDown = true, true
+        press(button, "LSHIFT")
+        assert.is_nil(next(h.state.keyBindings))
+        press(button, "F")
+        assert.equal(CAST, h.state.keyBindings["CTRL-SHIFT-F"])
+    end)
+
+    it("takes mouse buttons 3 to 5", function()
+        local h = Addon.load()
+        local button = keyButton(h)
+        button:Click("LeftButton")
+        button:Click("Button4")
+        assert.equal(CAST, h.state.keyBindings.BUTTON4)
+    end)
+
+    it("Escape stops listening without binding", function()
+        local h = Addon.load({ keyBindings = { F = CAST } })
+        local button = keyButton(h)
+        button:Click("LeftButton")
+        press(button, "ESCAPE")
+        assert.same({ F = CAST }, h.state.keyBindings)
+        assert.equal("F", button:GetText())
+    end)
+
+    it("right-click clears the cast key", function()
+        local h = Addon.load({ keyBindings = { F = CAST } })
+        local button = keyButton(h)
+        button:Click("RightButton")
+        assert.is_nil(h.state.keyBindings.F)
+        assert.is_truthy(button:GetText():find("Not Bound", 1, true))
+    end)
+
+    it("says what a key did before it took it", function()
+        local h = Addon.load({ keyBindings = { G = "TOGGLEBACKPACK" } })
+        local button = keyButton(h)
+        button:Click("LeftButton")
+        press(button, "G")
+        assert.equal(CAST, h.state.keyBindings.G)
+        assert.is_true(h:printed("BuffBot: G rebound. Name of TOGGLEBACKPACK unbound!"))
+    end)
+
+    it("greys out in combat and stops listening, then comes back after", function()
+        local h = Addon.load({ keyBindings = { F = CAST } })
+        local button = keyButton(h)
+        button:Click("LeftButton")
+        h:enterCombat()
+        assert.is_false(button:IsEnabled())
+        assert.equal("F", button:GetText())
+        press(button, "G")
+        assert.same({ F = CAST }, h.state.keyBindings)
+        h:leaveCombat()
+        assert.is_true(button:IsEnabled())
     end)
 
     it("shows each setting's saved value when the page opens", function()
