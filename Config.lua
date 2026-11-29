@@ -392,10 +392,10 @@ function BuffBot.RegisterSettings()
     end })
 
     add({ kind = "keybind", label = "Cast key",
-        tooltip = "Click, then press a key to cast BuffBot's button with it. Escape cancels, right-click clears it. It replaces whatever the key did before. Also under Key Bindings > AddOns. Can't be changed in combat." })
+        tooltip = "Click, then press a key to cast BuffBot's button with it. Escape cancels, right-click clears it. It replaces whatever the key did before. Also under Key Bindings > BuffBot. Can't be changed in combat." })
 
     addCheckbox("HIDE_ICON", "Hide Icon",
-        "Hides the button icon for text-only buffing. The keybind (Key Bindings > AddOns) and the text still work.",
+        "Hides the button icon for text-only buffing. The keybind (Key Bindings > BuffBot) and the text still work.",
         BuffBot.UpdateIconVisibility)
     addCheckbox("HIDE_TEXT", "Hide Text", "Hides the list of upcoming buffs under the button.",
         BuffBot.UpdateSuggestionList)

@@ -1,5 +1,11 @@
 # BuffBot
 
+## Unreleased
+
+- Fixed an `IsUserOAuthed()` error blamed on BuffBot when searching in Settings.
+- Set your cast key from the BuffBot settings page with the new Cast key button.
+- BuffBot Cast now has its own BuffBot section in Key Bindings, instead of AddOns.
+
 ## 2.7.0 
 
 - New settings page: Class Buff Order. A GUI to see and edit the buff priority lists used to buff yourself. 

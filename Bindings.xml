@@ -1,4 +1,4 @@
 <Bindings>
- <Binding name="CLICK BUFFBOT_MacroButton:LeftButton" runOnUp="true" category = "AddOns">
+ <Binding name="CLICK BUFFBOT_MacroButton:LeftButton" runOnUp="true" category="BuffBot">
  </Binding>
 </Bindings>
