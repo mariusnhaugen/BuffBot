@@ -29,9 +29,12 @@ commit.
   - Leaning: not ours. The player runs EllesmereUI, which turns on the
     extra bars with `C_CVar.SetCVar` from add-on code, so Blizzard's CVar
     callbacks run tainted. WoW can name the wrong add-on in the blame.
-  - If it is ours, the lead suspect is the keybinding row on the settings
-    page (`CreateKeybindingEntryInitializer` in `Config.lua`), which sits
-    in the same Settings panel as the bar toggles.
+  - If it is ours, the lead suspect was the keybinding row on the settings
+    page (`CreateKeybindingEntryInitializer`), which sat in the same
+    Settings panel as the bar toggles. The page is a canvas page now, with
+    no keybind row and no vertical-layout rows, after Settings search was
+    shown to run tainted by those rows (`IsUserOAuthed()` blocked from a
+    Social row). Recheck if the reports come back.
   - Repro: only BuffBot, BugGrabber and BugSack; `/console taintLog 1`;
     `/reload`; turn on Action Bar 4; check BugSack and `Logs/taint.log`.
 

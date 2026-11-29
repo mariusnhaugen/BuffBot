@@ -94,52 +94,222 @@ function BuffBot.GetDefaultCharConfig()
     return { TRACKER = "" }
 end
 
--- The settings page, built by the Settings API. Each setting reads and writes
--- BuffBotConfig directly, so it runs on ADDON_LOADED once the defaults are in.
+
+-- The settings page: a canvas page of BuffBot's own frames, like the list
+-- pages, not the Settings API's vertical layout (Settings.CreateCheckbox and
+-- the rest). Settings search reads the rows of every vertical page, so
+-- BuffBot's rows tainted the search, and on Forever a Social row in the
+-- results then called the protected IsUserOAuthed() with BuffBot blamed.
+-- Search skips canvas pages.
+
+local LEFT, CONTROL_X, CONTROL_WIDTH = 16, 300, 220
+local ROW_HEIGHT, HEADER_HEIGHT, TEXT_HEIGHT = 32, 40, 20
+-- The title stays put above the scrolling rows
+local TOP = 44
+
+local CAST_BINDING = "CLICK BUFFBOT_MacroButton:LeftButton"
+
+local function SetTooltip(frame, title, text)
+    frame:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(title, 1, 1, 1)
+        GameTooltip:AddLine(text, nil, nil, nil, true)
+        GameTooltip:Show()
+    end)
+    frame:HookScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+-- A setting: tbl[key], with its default. SetValue runs onChange when the
+-- value changes, or with force set even when it doesn't.
+local function NewSetting(key, label, tbl, default, onChange)
+    if tbl[key] == nil then tbl[key] = default end
+    local setting = { name = label, default = default }
+    function setting:GetValue() return tbl[key] end
+    function setting:SetValue(value, force)
+        if tbl[key] == value and not force then return end
+        tbl[key] = value
+        BuffBot.debug(label, " changed - ", value)
+        onChange()
+    end
+    return setting
+end
+
+-- A row with the control's label on the left, its tooltip shown anywhere on it
+local function Row(parent, control)
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetHeight(ROW_HEIGHT)
+    row:EnableMouse(true)
+    local label = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    label:SetPoint("LEFT", LEFT + 20, 0)
+    label:SetPoint("RIGHT", row, "LEFT", CONTROL_X - 8, 0)
+    label:SetJustifyH("LEFT")
+    label:SetText(control.label)
+    if control.tooltip then SetTooltip(row, control.label, control.tooltip) end
+    control.frame = row
+    return row
+end
+
+-- What each kind of control looks like on the page. Each makes
+-- control.frame, gives the control a Refresh when the page shows something
+-- that can change, and returns the frame's height.
+local BUILD = {
+    text = function(parent, control)
+        local row = CreateFrame("Frame", nil, parent)
+        row:SetHeight(TEXT_HEIGHT)
+        local line = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+        line:SetPoint("TOPLEFT", LEFT, 0)
+        line:SetPoint("RIGHT", -LEFT, 0)
+        line:SetJustifyH("LEFT")
+        control.frame, control.line = row, line
+        function control:Refresh() line:SetText(self.text()) end
+        return TEXT_HEIGHT
+    end,
+    header = function(parent, control)
+        local row = CreateFrame("Frame", nil, parent)
+        row:SetHeight(HEADER_HEIGHT)
+        local title = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightLarge")
+        title:SetPoint("BOTTOMLEFT", LEFT, 8)
+        title:SetText(control.label)
+        control.frame = row
+        return HEADER_HEIGHT
+    end,
+    checkbox = function(parent, control)
+        local row = Row(parent, control)
+        local box = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
+        box:SetPoint("LEFT", CONTROL_X, 0)
+        box:SetScript("OnClick", function(self) control.setting:SetValue(self:GetChecked() and true or false) end)
+        SetTooltip(box, control.label, control.tooltip)
+        control.widget = box
+        function control:Refresh() box:SetChecked(self.setting:GetValue()) end
+        return ROW_HEIGHT
+    end,
+    dropdown = function(parent, control)
+        local row = Row(parent, control)
+        local dropdown = CreateFrame("DropdownButton", nil, row, "WowStyle1DropdownTemplate")
+        dropdown:SetWidth(CONTROL_WIDTH)
+        dropdown:SetPoint("LEFT", CONTROL_X, 0)
+        -- The names come from the spellbook, so they're made when the
+        -- page shows and when the menu opens. Picking the option that's
+        -- already set still runs it: picking your aura swaps you back to it.
+        dropdown:SetupMenu(function(_, root)
+            for _, option in ipairs(control.options()) do
+                root:CreateRadio(option.label,
+                    function() return control.setting:GetValue() == option.value end,
+                    function() control.setting:SetValue(option.value, true) end)
+            end
+        end)
+        SetTooltip(dropdown, control.label, control.tooltip)
+        control.widget = dropdown
+        function control:Refresh() dropdown:GenerateMenu() end
+        return ROW_HEIGHT
+    end,
+    button = function(parent, control)
+        local row = Row(parent, control)
+        local button = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+        button:SetSize(CONTROL_WIDTH, 22)
+        button:SetPoint("LEFT", CONTROL_X, 0)
+        button:SetText(control.buttonText)
+        button:SetScript("OnClick", function() control.onClick() end)
+        SetTooltip(button, control.buttonText, control.tooltip)
+        control.widget = button
+        return ROW_HEIGHT
+    end,
+}
+
+-- The page: a title that stays put, and the controls in a scrolling area below
+local function BuildPage(controls)
+    local page = CreateFrame("Frame")
+    local title = page:CreateFontString(nil, "ARTWORK", "GameFontHighlightHuge")
+    title:SetPoint("TOPLEFT", LEFT, -12)
+    title:SetText("BuffBot")
+
+    -- The template's scroll bar hangs off the right edge, so leave room
+    local scroll = CreateFrame("ScrollFrame", nil, page, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 0, -TOP)
+    scroll:SetPoint("BOTTOMRIGHT", -28, 8)
+    local content = CreateFrame("Frame", nil, scroll)
+    scroll:SetScrollChild(content)
+    scroll:SetScript("OnSizeChanged", function(_, width) content:SetWidth(width) end)
+
+    local y = 0
+    for _, control in ipairs(controls) do
+        local height = BUILD[control.kind](content, control)
+        control.frame:SetPoint("TOPLEFT", 0, -y)
+        control.frame:SetPoint("RIGHT")
+        y = y + height
+    end
+    content:SetHeight(y + 8)
+
+    function page:Refresh()
+        for _, control in ipairs(controls) do
+            if control.Refresh then control:Refresh() end
+        end
+    end
+    -- What the Settings window calls on a canvas page. Its Defaults button
+    -- asks first.
+    function page:OnDefault()
+        for _, control in ipairs(controls) do
+            if control.setting then control.setting:SetValue(control.setting.default) end
+        end
+        self:Refresh()
+    end
+    page.OnRefresh = page.Refresh
+    page.OnCommit = function() end
+    page:SetScript("OnShow", page.Refresh)
+    return page
+end
+
+-- Each setting reads and writes BuffBotConfig directly, so this runs on
+-- ADDON_LOADED once the defaults are in. What the page shows is kept, in
+-- order, in BuffBot.settingsControls.
 function BuffBot.RegisterSettings()
-    local layout
-    category, layout = Settings.RegisterVerticalLayoutCategory("BuffBot")
     local defaults = BuffBot.GetDefaultConfig()
+    local controls = {}
+    BuffBot.settingsControls = controls
+
+    local function add(control)
+        table.insert(controls, control)
+        return control
+    end
 
     -- tbl and default are for settings outside BuffBot.config
-    local function addSetting(key, varType, label, onChange, tbl, default)
+    local function addSetting(kind, key, label, tooltip, onChange, tbl, default)
         if default == nil then default = defaults[key] end
-        local setting = Settings.RegisterAddOnSetting(category, "BuffBot_" .. key, key, tbl or BuffBot.config,
-            varType, label, default)
-        setting:SetValueChangedCallback(function(_, value)
-            BuffBot.debug(label, " changed - ", value)
-            onChange()
-        end)
-        return setting
+        return add({ kind = kind, label = label, tooltip = tooltip,
+            setting = NewSetting(key, label, tbl or BuffBot.config, default, onChange or BuffBot.UpdateClassBuffList) })
     end
 
     local function addCheckbox(key, label, tooltip, onChange)
-        local setting = addSetting(key, Settings.VarType.Boolean, label, onChange or BuffBot.UpdateClassBuffList)
-        Settings.CreateCheckbox(category, setting, tooltip)
+        addSetting("checkbox", key, label, tooltip, onChange)
     end
 
     -- values: the English names; nameOf gives the client's name for each,
     -- when the dropdown opens
     local function addDropdown(key, label, tooltip, values, nameOf, onChange)
-        local setting = addSetting(key, Settings.VarType.String, label, onChange or BuffBot.UpdateClassBuffList)
-        local function options()
-            local container = Settings.CreateControlTextContainer()
+        addSetting("dropdown", key, label, tooltip, onChange).options = function()
+            local options = {}
             for _, value in ipairs(values) do
-                container:Add(value, nameOf(value))
+                table.insert(options, { value = value, label = nameOf(value) })
             end
-            return container:GetData()
+            return options
         end
-        Settings.CreateDropdown(category, setting, options, tooltip)
     end
 
-    layout:AddInitializer(Settings.CreateElementInitializer("BuffBotSettingsTextTemplate"))
+    local function addHeader(label) add({ kind = "header", label = label }) end
 
-    -- The game's own keybind row for the cast button, so it can be set here
-    -- as well as under Key Bindings > AddOns. Left out if the binding isn't found.
-    local bindingIndex = C_KeyBindings.GetBindingIndex("CLICK BUFFBOT_MacroButton:LeftButton")
-    if bindingIndex then
-        layout:AddInitializer(CreateKeybindingEntryInitializer(bindingIndex, true))
-    end
+    add({ kind = "text", text = function()
+        return "/bb or /buffbot opens this page. Alt+drag to move button. /bb help for more commands."
+    end })
+
+    -- The game's keybind row only works on a vertical page, so this only
+    -- says where to set the key
+    add({ kind = "text", binding = true, text = function()
+        local key = GetBindingKey(CAST_BINDING)
+        if key then
+            return "Cast key: |cffffd200" .. key .. "|r. Change it in Key Bindings, under AddOns."
+        end
+        return "Cast key: none. Set one in Key Bindings, under AddOns, or click the button."
+    end })
 
     addCheckbox("HIDE_ICON", "Hide Icon",
         "Hides the button icon for text-only buffing. The keybind (Key Bindings > AddOns) and the text still work.",
@@ -149,46 +319,46 @@ function BuffBot.RegisterSettings()
     addCheckbox("EAT_REMINDER", "Remind me to eat while leveling",
         "Below the level cap, reminds you when you aren't Well Fed. Cooked food gives more XP from kills. The button can't eat for you, so pressing it does nothing while the reminder shows.")
 
-    layout:AddInitializer(CreateSettingsButtonInitializer("Button Position", "Reset Button Position", function()
-        -- Moving the secure button is blocked in combat
-        if InCombatLockdown() then
-            print("BuffBot: can't move the button in combat.")
-            return
-        end
-        BuffBot.debug("Macro button position reset ")
-        BuffBot.SetMacroButtonDefaultPosition()
-    end, "Moves the button back to the middle of the screen. You can move it by holding Alt and dragging.", true))
+    add({ kind = "button", label = "Button Position", buttonText = "Reset Button Position",
+        tooltip = "Moves the button back to the middle of the screen. You can move it by holding Alt and dragging.",
+        onClick = function()
+            -- Moving the secure button is blocked in combat
+            if InCombatLockdown() then
+                print("BuffBot: can't move the button in combat.")
+                return
+            end
+            BuffBot.debug("Macro button position reset ")
+            BuffBot.SetMacroButtonDefaultPosition()
+        end })
 
-    layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Tracking"))
+    addHeader("Tracking")
 
     -- Picking a tracker, or Default, switches to it now; Off turns nothing off
-    local tracker = addSetting("TRACKER", Settings.VarType.String, "Auto tracking", function()
-        local value = BuffBot.charConfig.TRACKER
-        if value == "Off" then return end
-        BuffBot.CastMissingTrackers(value ~= "" and value or BuffBot.GetDefaultTracker())
-    end, BuffBot.charConfig, BuffBot.GetDefaultCharConfig().TRACKER)
-    local function trackerOptions()
-        local container = Settings.CreateControlTextContainer()
-        local default = BuffBot.GetDefaultTracker()
-        container:Add("", "Default (" .. (default and BuffBot.SpellName(default) or "Off") .. ")")
-        for _, key in ipairs(BuffBot.Trackers) do
-            if BuffBot.IsTrackerKnown(key) then container:Add(key, BuffBot.SpellName(key)) end
+    addSetting("dropdown", "TRACKER", "Auto tracking",
+        "Turned back on after you die or log in. Default will pick up when you learn a profession. Prio list: Find Minerals > Herbs > Track Beasts. Saved per character. Triggers a global cooldown.",
+        function()
+            local value = BuffBot.charConfig.TRACKER
+            if value == "Off" then return end
+            BuffBot.CastMissingTrackers(value ~= "" and value or BuffBot.GetDefaultTracker())
+        end, BuffBot.charConfig, BuffBot.GetDefaultCharConfig().TRACKER).options = function()
+            local default = BuffBot.GetDefaultTracker()
+            local options = { { value = "", label = "Default (" .. (default and BuffBot.SpellName(default) or "Off") .. ")" } }
+            for _, key in ipairs(BuffBot.Trackers) do
+                if BuffBot.IsTrackerKnown(key) then table.insert(options, { value = key, label = BuffBot.SpellName(key) }) end
+            end
+            table.insert(options, { value = "Off", label = "Off" })
+            return options
         end
-        container:Add("Off", "Off")
-        return container:GetData()
-    end
-    Settings.CreateDropdown(category, tracker, trackerOptions,
-        "Turned back on after you die or log in. Default will pick up when you learn a profession. Prio list: Find Minerals > Herbs > Track Beasts. Saved per character. Triggers a global cooldown.")
     addCheckbox("TRACK_TREASURE", "Auto Find Treasure",
         "For Dwarves: Automatically cast Find Treasure. Triggers a 2nd global cooldown.",
         function() BuffBot.CastMissingTrackers() end)
 
-    layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Group"))
+    addHeader("Group")
 
     addCheckbox("GROUP_BUFFING", "Buff your group",
         "Your party, or the whole raid, starting with your own subgroup. Skips classes a buff does nothing for. Uses the group version when 2 or more are missing and you have Reagent Economy or the reagent.")
 
-    layout:AddInitializer(CreateSettingsListSectionHeaderInitializer("Class Settings"))
+    addHeader("Class Settings")
 
     addCheckbox("BLOODRAGE", "Always try Bloodrage out of combat",
         "Cast Bloodrage before Battle Shout out of combat. \n\nCan cause error spam while Bloodrage is on cooldown.")
@@ -219,6 +389,7 @@ function BuffBot.RegisterSettings()
     addDropdown("ROGUE_POISON_OFFHAND", "Rogue off hand poison",
         "The poison for your off hand. Another poison is used if you run out.", BuffBot.PoisonTypes, BuffBot.PoisonName)
 
+    category = Settings.RegisterCanvasLayoutCategory(BuildPage(controls), "BuffBot")
     Settings.RegisterAddOnCategory(category)
     BuffBot.RegisterListPages(category)
 end

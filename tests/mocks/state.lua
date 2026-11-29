@@ -63,8 +63,7 @@ function State.new(class)
         frames = {},
         templates = {},
         categories = {},
-        settings = {}, -- label -> setting
-        bindings = { ["CLICK BUFFBOT_MacroButton:LeftButton"] = 1 }, -- action -> index, from Bindings.xml
+        bindingKeys = {}, -- action -> the key bound to it
         openedCategory = nil,
     }, State)
 end

@@ -322,17 +322,17 @@ function Harness:buffUp()
     error("buffUp did not converge: " .. table.concat(cast, ", "))
 end
 
--- A setting on the BuffBot settings page, by its label
-function Harness:settingNamed(label)
-    return assert(self.state.settings[label], "missing setting " .. label)
-end
-
 -- What the settings page shows for a label: its checkbox or dropdown
 function Harness:control(label)
-    for _, init in ipairs(self.state.categories.BuffBot.initializers) do
-        if init.setting and init.setting.name == label then return init end
+    for _, control in ipairs(self.ns.settingsControls) do
+        if control.setting and control.setting.name == label then return control end
     end
     error("no control for " .. label)
+end
+
+-- A setting on the BuffBot settings page, by its label
+function Harness:settingNamed(label)
+    return self:control(label).setting
 end
 
 -- A settings dropdown's options: { text, selected, pick }
@@ -343,7 +343,7 @@ function Harness:dropdown(label)
         table.insert(options, {
             text = option.label,
             selected = control.setting:GetValue() == option.value,
-            pick = function() control.setting:SetValue(option.value) end,
+            pick = function() control.setting:SetValue(option.value, true) end,
         })
     end
     return options
@@ -381,7 +381,7 @@ local M = {}
 --   raid    start in a raid
 --   translate  function mapping English spell names to the client's names
 --   name    the player's full name (default "Tester")
---   bindings  key bindings the client knows, action -> index (default: BuffBot's cast button)
+--   bindingKeys  keys bound to actions, action -> key (default: none)
 function M.load(opts)
     opts = opts or {}
     local state = State.new(opts.class)
@@ -391,7 +391,7 @@ function M.load(opts)
     state.learnedRanks = opts.ranks
     state:learn(unpack(opts.known or {}))
     if opts.raid then state.group, state.raid = true, true end
-    if opts.bindings then state.bindings = opts.bindings end
+    if opts.bindingKeys then state.bindingKeys = opts.bindingKeys end
 
     local env = setmetatable({}, { __index = _G })
     env._G = env

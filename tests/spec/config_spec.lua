@@ -217,7 +217,7 @@ describe("settings panel", function()
         local h = Addon.load()
         for _, label in ipairs({ "Skip Dampen Magic", "Recommend Righteous Fury", "Skip Thorns",
             "Skip Lightning Shield", "Skip Inner Fire" }) do
-            assert.is_nil(h.state.settings[label])
+            assert.has_error(function() h:control(label) end)
         end
     end)
 
@@ -231,37 +231,89 @@ describe("settings panel", function()
     it("puts tracking, group, then the class settings, under headers after the button", function()
         local h = Addon.load()
         local order = {}
-        for _, init in ipairs(h.state.categories.BuffBot.initializers) do
-            if init.kind == "header" then
-                table.insert(order, init.name)
-            elseif init.kind == "element" or init.kind == "button" or init.kind == "keybind" then
-                table.insert(order, init.kind)
-            elseif init.setting.name == "Auto tracking" or init.setting.name == "Auto Find Treasure"
-                or init.setting.name == "Buff your group" then
-                table.insert(order, init.setting.name)
+        for _, control in ipairs(h.ns.settingsControls) do
+            if control.kind == "header" then
+                table.insert(order, control.label)
+            elseif control.kind == "text" or control.kind == "button" then
+                table.insert(order, control.kind)
+            elseif control.label == "Auto tracking" or control.label == "Auto Find Treasure"
+                or control.label == "Buff your group" then
+                table.insert(order, control.label)
             end
         end
-        assert.same({ "element", "keybind", "button", "Tracking", "Auto tracking", "Auto Find Treasure", "Group",
+        assert.same({ "text", "text", "button", "Tracking", "Auto tracking", "Auto Find Treasure", "Group",
             "Buff your group", "Class Settings" }, order)
+    end)
+
+    -- The page as the Settings window shows it
+    local function showPage(h)
+        local page = h.state.categories.BuffBot.frame
+        page:GetScript("OnShow")(page)
+        return page
+    end
+
+    it("is a canvas page, which Settings search leaves out", function()
+        local h = Addon.load()
+        assert.is_true(h.state.categories.BuffBot.registered)
+        assert.is_function(h.state.categories.BuffBot.frame.OnDefault)
     end)
 
     it("starts with the line on how to open the page and move the button", function()
         local h = Addon.load()
-        local first = h.state.categories.BuffBot.initializers[1]
-        assert.equal("BuffBotSettingsTextTemplate", first.template)
-
-        local file = assert(io.open("SettingsText.xml"))
-        local xml = file:read("*a")
-        file:close()
-        assert.is_truthy(xml:find('name="BuffBotSettingsTextTemplate"', 1, true))
-        assert.is_truthy(xml:find("/bb or /buffbot opens this page. Alt+drag to move button. /bb help for more commands.", 1, true))
+        showPage(h)
+        assert.equal("/bb or /buffbot opens this page. Alt+drag to move button. /bb help for more commands.",
+            h.ns.settingsControls[1].line:GetText())
     end)
 
-    it("loads the settings text template from the TOC", function()
-        local file = assert(io.open("BuffBot.toc"))
-        local toc = file:read("*a")
-        file:close()
-        assert.is_truthy(toc:find("SettingsText.xml", 1, true))
+    it("follows the line with the cast key and where to change it", function()
+        local h = Addon.load({ bindingKeys = { ["CLICK BUFFBOT_MacroButton:LeftButton"] = "F" } })
+        showPage(h)
+        local text = h.ns.settingsControls[2].line:GetText()
+        assert.is_truthy(text:find("|cffffd200F|r", 1, true))
+        assert.is_truthy(text:find("Key Bindings, under AddOns", 1, true))
+    end)
+
+    it("says when no cast key is set", function()
+        local h = Addon.load()
+        showPage(h)
+        assert.is_truthy(h.ns.settingsControls[2].line:GetText():find("Cast key: none", 1, true))
+    end)
+
+    it("shows each setting's saved value when the page opens", function()
+        local h = Addon.load({ saved = { HIDE_TEXT = true, MAGE_ARMOR = "Mage Armor" } })
+        showPage(h)
+        assert.is_true(h:control("Hide Text").widget:GetChecked())
+        assert.is_false(h:control("Hide Icon").widget:GetChecked())
+        local selected
+        for _, item in ipairs(h:control("Mage armor").widget.menu) do
+            if item.isSelected() then selected = item.text end
+        end
+        assert.equal("Mage Armor", selected)
+    end)
+
+    it("clicking a checkbox changes its setting", function()
+        local h = Addon.load()
+        showPage(h)
+        h:control("Hide Text").widget:Click()
+        assert.is_true(h.ns.config.HIDE_TEXT)
+    end)
+
+    it("picking from a dropdown changes its setting", function()
+        local h = Addon.load()
+        showPage(h)
+        for _, item in ipairs(h:control("Shaman weapon imbue").widget.menu) do
+            if item.text == "Windfury Weapon" then item.setSelected() end
+        end
+        assert.equal("Windfury Weapon", h.ns.config.SHAMAN_IMBUE)
+    end)
+
+    it("the Settings window's Defaults button puts every setting back", function()
+        local h = Addon.load({ saved = { HIDE_TEXT = true, SHAMAN_IMBUE = "Windfury Weapon" } })
+        local page = showPage(h)
+        page:OnDefault()
+        assert.is_false(h.ns.config.HIDE_TEXT)
+        assert.equal("Rockbiter Weapon", h.ns.config.SHAMAN_IMBUE)
+        assert.is_false(h:control("Hide Text").widget:GetChecked())
     end)
 
     it("/bb help and unknown commands list the commands", function()
@@ -274,23 +326,9 @@ describe("settings panel", function()
         assert.is_true(h:printed("BuffBot commands:"))
     end)
 
-    it("follows the line with the game's keybind row for the cast button", function()
-        local h = Addon.load()
-        local row = h.state.categories.BuffBot.initializers[2]
-        assert.equal("keybind", row.kind)
-        assert.equal(1, row.bindingIndex)
-    end)
-
-    it("leaves the keybind row out when the binding isn't found", function()
-        local h = Addon.load({ bindings = {} })
-        for _, init in ipairs(h.state.categories.BuffBot.initializers) do
-            assert.are_not.equal("keybind", init.kind)
-        end
-    end)
-
     local function resetButton(h)
-        for _, init in ipairs(h.state.categories.BuffBot.initializers) do
-            if init.kind == "button" and init.buttonText == "Reset Button Position" then return init end
+        for _, control in ipairs(h.ns.settingsControls) do
+            if control.kind == "button" and control.buttonText == "Reset Button Position" then return control end
         end
         error("no reset button")
     end

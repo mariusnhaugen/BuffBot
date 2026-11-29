@@ -34,6 +34,14 @@ function Region:SetScript(event, fn) self.scripts[event] = fn end
 
 function Region:GetScript(event) return self.scripts[event] end
 
+function Region:HookScript(event, fn)
+    local before = self.scripts[event]
+    self.scripts[event] = function(...)
+        if before then before(...) end
+        fn(...)
+    end
+end
+
 function Region:RegisterEvent(event) self.events[event] = true end
 
 -- Unit events store the units they were registered for; fire() filters on them
@@ -159,6 +167,20 @@ return function(state, env)
     state.templates.UICheckButtonTemplate = function() end
     state.templates.InsetFrameTemplate = function() end
     state.templates.UIPanelScrollFrameTemplate = function() end
+    -- The menu dropdown: SetupMenu keeps the generator, GenerateMenu runs it
+    -- into frame.menu, a list of { text, isSelected, setSelected }
+    state.templates.WowStyle1DropdownTemplate = function(frame)
+        function frame:SetupMenu(generator) self.generator = generator end
+        function frame:GenerateMenu()
+            local menu = {}
+            local root = {}
+            function root:CreateRadio(text, isSelected, setSelected)
+                table.insert(menu, { text = text, isSelected = isSelected, setSelected = setSelected })
+            end
+            self.generator(self, root)
+            self.menu = menu
+        end
+    end
 
     function env.CreateFrame(kind, name, parent, template)
         local frame = newRegion(env, kind, name, parent)
@@ -381,77 +403,26 @@ return function(state, env)
         return name ~= nil and state:knows(name)
     end
 
-    -- Settings API, vertical layout. Settings are kept by their label in
-    -- state.settings, and what the page shows in each category's initializers.
-    local function newInitializer(category, init)
-        table.insert(category.initializers, init)
-        return init
-    end
-
+    -- Settings API, canvas pages. Categories are kept by name in
+    -- state.categories, their pages by name in state.canvasPages.
     env.Settings = {
-        VarType = { Boolean = "boolean", String = "string" },
-        RegisterVerticalLayoutCategory = function(name)
-            local category = { name = name, ID = name, initializers = {} }
+        RegisterCanvasLayoutCategory = function(frame, name)
+            local category = { name = name, ID = name, frame = frame }
             function category:GetID() return self.ID end
-
-            local layout = {}
-            function layout:AddInitializer(init) newInitializer(category, init) end
-
             state.categories[name] = category
-            return category, layout
-        end,
-        RegisterAddOnSetting = function(_, variable, key, tbl, varType, name, default)
-            assert(type(default) == varType, "default for " .. variable .. " is not a " .. varType)
-            if tbl[key] == nil then tbl[key] = default end
-            local setting = { variable = variable, name = name, default = default }
-            function setting:GetValue() return tbl[key] end
-            function setting:SetValue(value)
-                tbl[key] = value
-                if self.callback then self.callback(self, value) end
-            end
-            function setting:SetValueChangedCallback(callback) self.callback = callback end
-            state.settings[name] = setting
-            return setting
-        end,
-        CreateCheckbox = function(category, setting, tooltip)
-            return newInitializer(category, { kind = "checkbox", setting = setting, tooltip = tooltip })
-        end,
-        CreateDropdown = function(category, setting, options, tooltip)
-            return newInitializer(category,
-                { kind = "dropdown", setting = setting, options = options, tooltip = tooltip })
-        end,
-        CreateControlTextContainer = function()
-            local container = { data = {} }
-            function container:Add(value, label) table.insert(self.data, { value = value, label = label }) end
-            function container:GetData() return self.data end
-            return container
+            return category
         end,
         RegisterAddOnCategory = function(category) category.registered = true end,
-        -- Canvas pages under a category, kept by name in state.canvasPages
         RegisterCanvasLayoutSubcategory = function(parent, frame, name)
             state.canvasPages = state.canvasPages or {}
             state.canvasPages[name] = { parent = parent, frame = frame }
             return { name = name, ID = name }
         end,
         OpenToCategory = function(id) state.openedCategory = id end,
-        CreateElementInitializer = function(template) return { kind = "element", template = template } end,
     }
 
-    function env.CreateSettingsButtonInitializer(name, buttonText, onClick, tooltip)
-        return { kind = "button", name = name, buttonText = buttonText, onClick = onClick, tooltip = tooltip }
-    end
-
-    function env.CreateSettingsListSectionHeaderInitializer(name)
-        return { kind = "header", name = name }
-    end
-
-    function env.CreateKeybindingEntryInitializer(bindingIndex, search)
-        return { kind = "keybind", bindingIndex = bindingIndex, search = search }
-    end
-
-    env.C_KeyBindings = {
-        GetBindingIndex = function(action) return state.bindings[action] end,
-    }
+    -- The keys bound to an action, from state.bindingKeys
+    function env.GetBindingKey(action) return state.bindingKeys[action] end
 
     -- Misc
     env.SlashCmdList = {}
