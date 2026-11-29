@@ -46,11 +46,23 @@ make you.
 
 ## 3. Version
 
-Last version: `grep '^## Version' BuffBot.toc`. Suggest the next one from the
-changes since the last tag: any `feat:` means a minor bump (2.6.10 to 2.7.0), only fixes means a patch.
-**Ask** if it's not obvious.
+The release branch's name sets the version; don't pick one from the commits.
+
+```sh
+git branch --show-current
+git describe --tags --abbrev=0
+```
+
+- On `release/X.Y.Z`: the version is X.Y.Z.
+- On any other branch: **Ask** for the version. Don't suggest one from the
+  commit types.
+
+Check that X.Y.Z is newer than the last tag and that `vX.Y.Z` doesn't exist
+yet (`git tag -l vX.Y.Z`). If either fails, stop and ask.
 
 ## 4. Release branch and commit
+
+If you're not on `release/X.Y.Z` yet, create it from the current branch:
 
 ```sh
 git switch -c release/X.Y.Z
