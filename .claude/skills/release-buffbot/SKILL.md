@@ -68,8 +68,23 @@ and commit their text as written.
 
 ## 6. Bump and commit
 
+The version is in two places in the TOC: `## Version` (what the game and
+the load message read) and the colored number in `## Title` (what the
+AddOns list shows). Bump both together; the title's number is replaced
+whatever it was, since it has been left behind before (2.7.0 shipped
+titled 2.6.10).
+
 ```sh
 sed -i 's/^## Version: .*/## Version: X.Y.Z/' BuffBot.toc
+sed -i -E 's/^(## Title: BuffBot \|cff00ccff)[0-9.]+(\|r)/\1X.Y.Z\2/' BuffBot.toc
+grep -E '^## (Version|Title)' BuffBot.toc
+```
+
+Both lines must show X.Y.Z; if either doesn't (the title's format
+changed), fix it by hand before committing. Versions in code comments
+("Before 2.7.0, ...") are history: leave them.
+
+```sh
 git add BuffBot.toc CHANGELOG.md
 git commit -m "chore: release X.Y.Z" -m "<attribution>"
 ```
