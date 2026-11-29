@@ -138,6 +138,8 @@ Bind "BuffBot Cast" under Key Bindings > AddOns and press it once with a buff mi
 Result:
 The binding is listed and casts the missing buff
 
+Since 2.7.1 it's listed under its own Key Bindings > BuffBot section, not AddOns
+
 ## Keybind on the settings page (2.6)
 
 `/bb`, set a key on the BuffBot Cast row at the top, press it with a buff missing, and `/reload`. Then rebind it on that row and under Key Bindings > AddOns, out of combat and in combat, and rebind a Blizzard action in combat
@@ -146,6 +148,22 @@ Result:
 The row sets a working key and it survives `/reload`. Out of combat, rebinding works on both pages. In combat, Blizzard's own rows still rebind, but BuffBot's row fails on both pages with `[ADDON_ACTION_BLOCKED] AddOn 'BuffBot' tried to call the protected function 'SetBinding()'`. BuffBot never calls `SetBinding`: the stack is only Blizzard's `KeybindListener` (`ProcessInput`, then `ClearBindingsForKeys` or `UnbindKey`). Leatrix Plus's row has the same issue, so this isn't BuffBot's registration, and the row stays. Probable cause, not proven: the addon-set `BINDING_NAME_` global is tainted, and the row's `Init` reads it through `GetBindingName` without `securecallfunction`, which taints the key capture. Rebind out of combat
 
 A tester also saw the "blocked from an action only available to the Blizzard UI" popup while changing keybinds. Closed as the same taint from Blizzard's settings code, with no fix on BuffBot's side
+
+Replaced in 2.7.1: the row is gone, along with the rest of the vertical-layout page (see "Settings search" below). The Cast key button that took its place takes the key in BuffBot's own frame and calls `SetBinding` itself, out of combat only, so this in-combat block no longer applies
+
+## Settings search (2.7.1)
+
+Search Settings for a Social word ("chat", "friends"), with only the main BuffBot page changed to an empty canvas page
+
+Result:
+Before: `[ADDON_ACTION_FORBIDDEN] AddOn 'BuffBot' tried to call the protected function 'IsUserOAuthed()'`, from `Social.lua` `prereq` under `SettingsPanel` `OnSearchTextChanged`. Search reads the rows of every vertical-layout page, BuffBot's rows tainted it, and on Forever `IsUserOAuthed` is protected. With the empty canvas page: no error. Canvas pages are skipped by search, so the main page is now a canvas page
+
+## Cast key button (2.7.1)
+
+Set the cast key with the button on the BuffBot page: a plain key, one already bound to something, Shift+F, mouse button 4; Escape, right-click; click then enter combat; rebind under Key Bindings with the page open
+
+Result:
+All work. `SetBinding` and `SaveBindings` from BuffBot's own code are allowed out of combat on Forever, and the button greys out in combat
 
 ## Holy buff in Shadowform
 
