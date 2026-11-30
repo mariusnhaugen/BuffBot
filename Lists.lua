@@ -16,8 +16,9 @@ BuffBot.ListSaveKeys = { cast = "CAST_ORDER", blessing = "BLESSING_ORDER", role 
 -- The entries of each kind that start off
 local function DefaultOff(kind, key, name)
     if kind == "cast" then
-        -- Only tanks want the extra threat
-        return name == "Righteous Fury"
+        -- Only tanks want the extra threat. Water Shield is a Restoration
+        -- talent, and replaces Lightning Shield, so it's opt-in.
+        return name == "Righteous Fury" or name == "Water Shield"
     end
     -- The blessings the class can't use. A role covers several classes, so
     -- its lists keep the rule when picking (BuffBot.BlessingFor).

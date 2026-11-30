@@ -14,7 +14,7 @@ InitalClassBuffLists.MAGE = { "Unique", "Arcane Intellect", "Dampen Magic" }
 InitalClassBuffLists.PALADIN = { "Unique", "Blessing", "Righteous Fury", "Oath of Light" }
 InitalClassBuffLists.PRIEST = { "Power Word: Fortitude", "Shadowform", "Divine Spirit", "Inner Fire" }
 InitalClassBuffLists.ROGUE = { "Main Hand Poison", "Off Hand Poison" }
-InitalClassBuffLists.SHAMAN = { "Lightning Shield", "Imbue" }
+InitalClassBuffLists.SHAMAN = { "Water Shield", "Lightning Shield", "Imbue" }
 InitalClassBuffLists.WARLOCK = { "Unique" }
 InitalClassBuffLists.WARRIOR = { "Battle Shout" }
 
@@ -23,6 +23,8 @@ local UniqueBuffsByClass = {}
 UniqueBuffsByClass.HUNTER = { "Aspect of the Hawk", "Aspect of the Monkey", "Aspect of the Wild", "Aspect of the Beast" }
 -- Mages have none: only the armor picked in the settings counts
 UniqueBuffsByClass.WARLOCK = { "Demon Skin", "Demon Armor" }
+-- A Shaman has one shield up at a time
+UniqueBuffsByClass.SHAMAN = { "Water Shield", "Lightning Shield" }
 UniqueBuffsByClass.PALADIN = { "Devotion Aura", "Concentration Aura", "Retribution Aura",
     "Frost Resistance Aura", "Shadow Resistance Aura", "Fire Resistance Aura" }
 
@@ -385,6 +387,7 @@ local spellIDTable = {
     -- ROGUE
     -- SHAMAN
     ["Lightning Shield"] = 324,
+    ["Water Shield"] = 408510, -- Restoration talent, probed on the live servers (2026-11-29)
     ["Rockbiter Weapon"] = 8017,
     ["Flametongue Weapon"] = 8024,
     ["Frostbrand Weapon"] = 8033,

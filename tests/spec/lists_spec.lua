@@ -210,7 +210,7 @@ describe("list pages", function()
         local h = Addon.load()
         assert.same({ "Aura", "Blessings", "Righteous Fury", "Oath of Light" },
             labels(listOf(h, "Class Buff Order", "cast", "PALADIN")))
-        assert.same({ "Weapon imbue" }, { labels(listOf(h, "Class Buff Order", "cast", "SHAMAN"))[2] })
+        assert.same({ "Weapon imbue" }, { labels(listOf(h, "Class Buff Order", "cast", "SHAMAN"))[3] })
         assert.same({ "Blessing of Kings", "Blessing of Might", "Blessing of Wisdom" },
             labels(listOf(h, "Paladin Blessings", "role", "tank")))
     end)
@@ -274,7 +274,7 @@ describe("list pages", function()
     it("shows the picked imbue's icon for the imbue entry, and a question mark for one it can't find", function()
         local h = Addon.load({ class = "SHAMAN", known = { "Windfury Weapon" }, saved = { SHAMAN_IMBUE = "Windfury Weapon" } })
         local list = listOf(h, "Class Buff Order", "cast", "SHAMAN")
-        assert.equal(h.env.C_Spell.GetSpellTexture(h.ns.SpellID("Windfury Weapon")), list.rows[2].icon:GetTexture())
+        assert.equal(h.env.C_Spell.GetSpellTexture(h.ns.SpellID("Windfury Weapon")), list.rows[3].icon:GetTexture())
         assert.is_truthy(list.rows[1].icon:GetTexture():find("QuestionMark"))
     end)
 

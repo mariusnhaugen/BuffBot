@@ -74,6 +74,44 @@ describe("skip rules", function()
         assert.same({ "Rockbiter Weapon" }, h:buffUp())
     end)
 
+    describe("Water Shield", function()
+        it("starts off, so a Shaman with the talent keeps Lightning Shield", function()
+            local h = Addon.load({ class = "SHAMAN", known = { "Water Shield", "Lightning Shield" } })
+            assert.same({ "Lightning Shield" }, h:buffUp())
+        end)
+
+        it("turned on, comes before Lightning Shield", function()
+            local h = Addon.load({
+                class = "SHAMAN",
+                known = { "Water Shield", "Lightning Shield" },
+                lists = { { "cast", "SHAMAN", "Water Shield", true } },
+            })
+            assert.same({ "Water Shield" }, h:buffUp())
+        end)
+
+        it("turned on, is skipped without the talent", function()
+            local h = Addon.load({
+                class = "SHAMAN",
+                known = { "Lightning Shield" },
+                lists = { { "cast", "SHAMAN", "Water Shield", true } },
+            })
+            assert.same({ "Lightning Shield" }, h:buffUp())
+        end)
+
+        it("up, covers Lightning Shield, and Lightning Shield up covers it", function()
+            local h = Addon.load({
+                class = "SHAMAN",
+                known = { "Water Shield", "Lightning Shield" },
+                lists = { { "cast", "SHAMAN", "Water Shield", true } },
+            })
+            h:give("Water Shield")
+            assert.same({}, h:buffUp())
+            h:remove("Water Shield")
+            h:give("Lightning Shield")
+            assert.same({}, h:buffUp())
+        end)
+    end)
+
     it("turning off Inner Fire in the cast order skips Inner Fire but not the other buffs", function()
         local h = Addon.load({
             class = "PRIEST",

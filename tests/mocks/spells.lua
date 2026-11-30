@@ -48,6 +48,7 @@ local byName = {
     ["Inner Fire"] = 588,
     -- SHAMAN
     ["Lightning Shield"] = 324,
+    ["Water Shield"] = 408510,
     ["Rockbiter Weapon"] = 8017,
     ["Flametongue Weapon"] = 8024,
     ["Frostbrand Weapon"] = 8033,

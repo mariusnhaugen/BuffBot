@@ -147,6 +147,14 @@ A Holy Paladin with the Oath of Light talent (spell 1328548, from Wowhead) keeps
 
 Result:
 
+### Water Shield (Restoration Shaman, 2.7.2)
+
+Water Shield comes from a Restoration talent on Forever. It starts off on the Class Buff Order page, above Lightning Shield.
+
+1. Passed on the live servers (2026-11-29): with the talent, `/dump C_Spell.GetSpellInfo("Water Shield")` gives spell 408510, the ID BuffBot uses.
+2. Turn Water Shield on: the button offers Water Shield instead of Lightning Shield. With either shield up, it offers neither.
+3. Without the talent, with Water Shield turned on: the button offers Lightning Shield as before.
+
 ### Group buffing on the button (in a party)
 
 The button buffs you, then each member who is missing the buff and in range, and the text shows their name. Warriors and Rogues never get Arcane Intellect or Divine Spirit. A member out of range drops off the list and comes back within a couple of seconds of walking back. No errors in combat.
@@ -257,6 +265,7 @@ For 2.5 (raid coordination, `docs/plan/SPEC.md`). Run in a raid unless noted; Gr
 - [ ] [Raid blessings](#raid-blessings-25-at-level-60): the in-game run of 2.5 with two to four Paladins
 - [ ] [Raid blessing handovers](#raid-blessing-handovers-25-at-level-60): goodbye, reserves, waiting out an old holder's blessing, a joiner the roster doesn't show yet, and two Paladins on one slot
 - [x] [Spell and item IDs for raid roles and Greater Blessings](PROBE_RESULTS.md#spell-and-item-ids-for-raid-roles-and-greater-blessings): Moonkin Form, Moonkin Aura, Leader of the Pack, Symbol of Kings
+- [ ] [Water Shield](#water-shield-restoration-shaman-272): the spell ID (step 1) passed; the rest needs a Shaman with the talent
 - [ ] [Oath of Light](#oath-of-light-holy-paladin-252): the spell ID (step 6) passed; the rest needs a Holy Paladin who has the talent
 - [x] Sanctuary is gone from Forever (TODO 21): not found on the live servers (2026-11-05), and BuffBot's code doesn't use it
 - [ ] Boss pulls (next release): in a dungeon, fully buffed, stay out of combat while the tank pulls a boss. The button stays hidden until the fight ends, then offers only what's really missing. During that gap, `/dump C_InstanceEncounter.IsEncounterInProgress(), C_UnitAuras.GetAuraDataBySpellName("player", "<a buff you have>")` should print `true` and nothing else, and `/bb status` should say "the game is hiding buffs during this encounter". Also check that the list doesn't flash just after a kill or a wipe, and [what clears the encounter flag](PROBE_RESULTS.md#aura-lookups-during-an-encounter-blackfathom-deeps)

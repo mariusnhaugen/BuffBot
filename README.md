@@ -28,7 +28,7 @@ Made for **WoW Forever**. The Classic Era version is no longer updated.
 | Paladin | An aura (Devotion by default), Blessing of Might, Wisdom or Kings, Righteous Fury if you tank, Oath of Light on your tank (or your target) if you have the talent. Party members get a blessing by class, or by role if they're set as tank or healer in the group, shared out with other Paladins |
 | Priest | Power Word: Fortitude, Shadowform, Divine Spirit, Inner Fire |
 | Rogue | A poison on each weapon |
-| Shaman | Lightning Shield, a weapon imbue |
+| Shaman | Lightning Shield (or Water Shield if you have the talent and turn it on), a weapon imbue |
 | Warlock | Demon Armor or Demon Skin |
 | Warrior | Battle Shout, with Bloodrage first if you want |
 
