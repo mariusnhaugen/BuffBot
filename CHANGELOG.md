@@ -1,5 +1,10 @@
 # BuffBot
 
+## 2.7.2 
+
+- Paladins: Righteous Fury option to only suggest when you're in tank spec (Switches on Improved Righteous Fury being talented)
+- Shamans: Water Shield, for Shamans with the talent. Off by default. Should replace Lightning Shield if everything went correctly. 
+
 ## 2.7.1
 
 - Went back to the old way of implementing settings because the new one is full of bugs (ty blizz) 
