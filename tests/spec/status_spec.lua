@@ -29,7 +29,7 @@ describe("/bb status", function()
     it("says why a spell is left off the list", function()
         local h = Addon.load({ class = "PALADIN", known = { "Devotion Aura", "Blessing of Might", "Righteous Fury" } })
         local lines = printedBy(h, function() h:slash("status") end)
-        assert.is_true(has(lines, "Left off: Righteous Fury (off in settings), Oath of Light (not known, spell 1328548)"))
+        assert.is_true(has(lines, "Left off: Righteous Fury (no Improved Righteous Fury talent), Oath of Light (not known, spell 1328548)"))
     end)
 
     it("names members, not unit tokens", function()

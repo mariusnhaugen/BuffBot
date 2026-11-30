@@ -675,3 +675,12 @@ On the live servers (2026-11-17), in a party: the API exists (`true`). The dump 
 New party members are `DAMAGER` by default. A role is set from the party menu or by a role check someone starts by hand, which also fires `PLAYER_ROLES_ASSIGNED`. The group finder only helps players find each other; they still form an ordinary party, unlike Retail's dungeon groups, so many parties never set roles. So `TANK` and `HEALER` can be trusted, but `DAMAGER` can't: it may just mean nobody set a role. `GroupRole` (`Roles.lua`) already falls through on it. Since `UnitGroupRolesAssigned` exists, `GroupRole` never falls back to `GetRaidRosterInfo`'s `combatRole`. In a raid, whether it returns roles is still the open roster probe in TESTING.md.
 
 The wiki also lists `ROLE_CHANGED_INFORM` (who changed a role, from what, to what; it drives the chat message). BuffBot only needs `PLAYER_ROLES_ASSIGNED`, as a cue to re-check.
+
+## Improved Righteous Fury (Paladin)
+
+Whether BuffBot can tell that a Paladin has the Protection talent, for Righteous Fury's talent button. Wowhead gives 20468, 20469 and 20470 for its three ranks.
+
+`/dump IsPlayerSpell(20468), IsPlayerSpell(20469), IsPlayerSpell(20470), C_Spell.GetSpellTexture(20468)`, with and without the talent
+
+Result:
+On the live servers (2026-11-30), with 3/3 Improved Righteous Fury: `true`, `false`, `false`, `135962`. Without it: `false`, `false`, `false`, `135962`. Every rank is spell 20468 on Forever, so BuffBot checks only that. The button shows the group finder's tank icon, not the talent's

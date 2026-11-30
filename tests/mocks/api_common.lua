@@ -84,6 +84,10 @@ function Region:SetAtlas(atlas) self.atlas, self.file = atlas, nil end
 
 function Region:SetVertexColor(r, g, b) self.vertexColor = { r, g, b } end
 
+function Region:SetDesaturated(desaturated) self.desaturated = desaturated and true or false end
+
+function Region:IsDesaturated() return self.desaturated == true end
+
 function Region:EnableMouse(enabled) self.mouseDisabled = not enabled end
 
 function Region:IsMouseEnabled() return not self.mouseDisabled end
@@ -397,6 +401,14 @@ return function(state, env)
             for k, v in pairs(aura) do copy[k] = v end
             copy.name = state:localName(english)
             return copy
+        end,
+    }
+
+    -- Atlases: state.missingAtlases names the ones the client lacks
+    env.C_Texture = {
+        GetAtlasInfo = function(atlas)
+            if state.missingAtlases and state.missingAtlases[atlas] then return nil end
+            return { file = atlas }
         end,
     }
 

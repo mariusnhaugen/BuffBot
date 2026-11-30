@@ -16,9 +16,10 @@ BuffBot.ListSaveKeys = { cast = "CAST_ORDER", blessing = "BLESSING_ORDER", role 
 -- The entries of each kind that start off
 local function DefaultOff(kind, key, name)
     if kind == "cast" then
-        -- Only tanks want the extra threat. Water Shield is a Restoration
-        -- talent, and replaces Lightning Shield, so it's opt-in.
-        return name == "Righteous Fury" or name == "Water Shield"
+        -- Water Shield is a Restoration talent, and replaces Lightning
+        -- Shield, so it's opt-in. Righteous Fury starts on but waits for
+        -- Improved Righteous Fury (BuffBot.RighteousFuryTalentOnly).
+        return name == "Water Shield"
     end
     -- The blessings the class can't use. A role covers several classes, so
     -- its lists keep the rule when picking (BuffBot.BlessingFor).
@@ -86,7 +87,14 @@ local function SameRows(a, b)
     return true
 end
 
+-- Righteous Fury's talent button is part of the Paladin cast order: reset
+-- with it, and counted as an edit when it's set to always
+local function HasRighteousFuryButton(kind, key)
+    return kind == "cast" and key == "PALADIN"
+end
+
 function BuffBot.ListEdited(kind, key)
+    if HasRighteousFuryButton(kind, key) and not BuffBot.RighteousFuryTalentOnly() then return true end
     return not SameRows(BuffBot.ListRows(kind, key), BuffBot.DefaultListRows(kind, key))
 end
 
@@ -105,11 +113,13 @@ end
 
 function BuffBot.ResetList(kind, key)
     Saved(kind)[key] = nil
+    if HasRighteousFuryButton(kind, key) then BuffBot.config.RIGHTEOUS_FURY_TALENT = true end
     BuffBot.UpdateClassBuffList()
 end
 
 function BuffBot.ResetLists(kind)
     BuffBot.config[BuffBot.ListSaveKeys[kind]] = {}
+    if kind == "cast" then BuffBot.config.RIGHTEOUS_FURY_TALENT = true end
     BuffBot.UpdateClassBuffList()
 end
 
@@ -120,6 +130,26 @@ function BuffBot.SetListEntry(kind, key, name, on)
         if row.name == name then row.on = on end
     end
     BuffBot.SaveList(kind, key, rows)
+end
+
+-- Righteous Fury only with Improved Righteous Fury, or always
+function BuffBot.SetRighteousFuryTalentOnly(talentOnly)
+    BuffBot.config.RIGHTEOUS_FURY_TALENT = talentOnly == true
+    BuffBot.UpdateClassBuffList()
+end
+
+-- Before 2.7.2, Righteous Fury started off and had no talent button. Anyone
+-- who turned it on keeps it always; everyone else gets it with the talent.
+-- Runs once on ADDON_LOADED, before MigrateListToggles clears RIGHTEOUS_FURY;
+-- the key is never nil again after.
+function BuffBot.MigrateRighteousFuryTalent()
+    local config = BuffBot.config
+    if config.RIGHTEOUS_FURY_TALENT ~= nil then return end
+    local wasOn = config.RIGHTEOUS_FURY == true
+    for _, row in ipairs(config.CAST_ORDER.PALADIN or {}) do
+        if row.name == "Righteous Fury" and row.on then wasOn = true end
+    end
+    config.RIGHTEOUS_FURY_TALENT = not wasOn
 end
 
 -- The checkboxes from before 2.7 that turned a cast-order entry on or off:
@@ -134,6 +164,8 @@ local OLD_TOGGLES = {
 
 -- Moves the old checkboxes' saved values into the cast-order lists, once:
 -- the keys are gone afterwards. Runs on ADDON_LOADED with BuffBot.config set.
+-- Each one was unticked by default, so only a ticked one changes the list:
+-- an unticked Righteous Fury now means the default, on with the talent.
 function BuffBot.MigrateListToggles()
     for _, toggle in ipairs(OLD_TOGGLES) do
         local key, class, name, trueMeansOn = unpack(toggle)
@@ -141,7 +173,7 @@ function BuffBot.MigrateListToggles()
         if value ~= nil then
             local rows = BuffBot.ListRows("cast", class)
             for _, row in ipairs(rows) do
-                if row.name == name then row.on = (value == true) == trueMeansOn end
+                if row.name == name and value == true then row.on = trueMeansOn end
             end
             if SameRows(rows, BuffBot.DefaultListRows("cast", class)) then
                 Saved("cast")[class] = nil

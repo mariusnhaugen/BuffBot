@@ -24,6 +24,7 @@ read_globals = {
     "TARGET",
     "C_ChatInfo",
     "C_Secrets",
+    "C_Texture",
     "C_InstanceEncounter",
     "C_Item",
     "C_Spell",

@@ -321,6 +321,21 @@ function BuffBot.HasReagentEconomy()
     return IsPlayerSpell(1225503)
 end
 
+-- Improved Righteous Fury: the Protection talent BuffBot takes to mean the
+-- Paladin tanks. On Forever every rank is this one spell, which IsPlayerSpell
+-- sees, as with Reagent Economy above (PROBE_RESULTS.md).
+BuffBot.ImprovedRighteousFuryID = 20468
+
+function BuffBot.HasImprovedRighteousFury()
+    return IsPlayerSpell(BuffBot.ImprovedRighteousFuryID)
+end
+
+-- Whether Righteous Fury waits for Improved Righteous Fury: the second
+-- button on its Class Buff Order row. Set once on load (Lists.lua).
+function BuffBot.RighteousFuryTalentOnly()
+    return BuffBot.config.RIGHTEOUS_FURY_TALENT ~= false
+end
+
 local function HasReagent(groupVersion)
     for _, itemID in ipairs(reagents[groupVersion] or {}) do
         if C_Item.GetItemCount(itemID) > 0 then return true end
@@ -546,6 +561,9 @@ function BuffBot.FilterInitialList()
         elseif not available then
             local spellID = BuffBot.SpellID(spellString)
             table.insert(leftOff, spellString .. " (not known" .. (spellID and (", spell " .. spellID) or "") .. ")")
+        elseif spellString == "Righteous Fury" and BuffBot.RighteousFuryTalentOnly()
+                and not BuffBot.HasImprovedRighteousFury() then
+            table.insert(leftOff, "Righteous Fury (no Improved Righteous Fury talent)")
         else
             table.insert(FilteredClassBuffList, spellString)
         end

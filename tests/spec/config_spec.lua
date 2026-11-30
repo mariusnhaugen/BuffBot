@@ -23,6 +23,7 @@ describe("saved config", function()
             CAST_ORDER = {},
             BLESSING_ORDER = {},
             ROLE_ORDER = {},
+            RIGHTEOUS_FURY_TALENT = true,
         }, h.ns.config)
         assert.equal(h.ns.config, h.env.BuffBotConfig)
     end)

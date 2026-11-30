@@ -60,6 +60,20 @@ local function EntryIcon(key, name)
     return spellID and C_Spell.GetSpellTexture(spellID) or UNKNOWN_ICON
 end
 
+-- Righteous Fury's talent button shows the group finder's tank icon, since
+-- the talent stands for tanking, or the Protection spec icon without it
+local TANK_ATLAS = "groupfinder-icon-role-large-tank"
+local PROTECTION_ICON = 236264
+
+local function SetTankIcon(texture)
+    if C_Texture.GetAtlasInfo(TANK_ATLAS) then
+        texture:SetAtlas(TANK_ATLAS)
+    else
+        texture:SetTexture(PROTECTION_ICON)
+        texture:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    end
+end
+
 local function ClassTitle(class)
     local name = LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[class]
         or class:sub(1, 1) .. class:sub(2):lower()
@@ -207,6 +221,38 @@ local function CreateOrderList(parent, kind, key, title, width, boxRows)
             arrow:SetScript("OnLeave", row.UpdateHover)
         end
 
+        -- Righteous Fury's second button, while it's on: lit, it waits for
+        -- Improved Righteous Fury; greyed, it's suggested always
+        row.talent = CreateFrame("Button", nil, row)
+        row.talent:SetSize(18, 18)
+        row.talent:SetPoint("RIGHT", row.up, "LEFT", 2, 0)
+        row.talent.icon = row.talent:CreateTexture(nil, "ARTWORK")
+        row.talent.icon:SetAllPoints()
+        SetTankIcon(row.talent.icon)
+        row.talent:SetScript("OnEnter", function(self)
+            row.UpdateHover()
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            if BuffBot.RighteousFuryTalentOnly() then
+                GameTooltip:SetText("Only when in Tank Spec", 1, 1, 1)
+                GameTooltip:AddLine("Suggest when Improved Righteous Fury is talented. Click to always suggest.",
+                    nil, nil, nil, true)
+            else
+                GameTooltip:SetText("Always suggest", 1, 1, 1)
+                GameTooltip:AddLine("Click to only suggest in Tank Spec.", nil, nil, nil, true)
+            end
+            GameTooltip:Show()
+        end)
+        row.talent:SetScript("OnLeave", function()
+            GameTooltip:Hide()
+            row.UpdateHover()
+        end)
+        row.talent:SetScript("OnClick", function(self)
+            BuffBot.SetRighteousFuryTalentOnly(not BuffBot.RighteousFuryTalentOnly())
+            list:Refresh()
+            -- The tooltip says what a click does, so it changes too
+            if self:IsMouseOver() then self:GetScript("OnEnter")(self) end
+        end)
+
         row.label = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
         row.label:SetPoint("LEFT", row.toggle, "RIGHT", 5, 0)
         row.label:SetPoint("RIGHT", row.up, "LEFT", -2, 0)
@@ -233,6 +279,15 @@ local function CreateOrderList(parent, kind, key, title, width, boxRows)
             else
                 row.toggle.icon:SetTexture(OFF_ICON)
             end
+            -- Rows are reused by position, so the talent button goes by name
+            local talent = kind == "cast" and entry.name == "Righteous Fury" and entry.on
+            row.talent:SetShown(talent)
+            if talent then
+                local talentOnly = BuffBot.RighteousFuryTalentOnly()
+                row.talent.icon:SetDesaturated(not talentOnly)
+                row.talent:SetAlpha(talentOnly and 1 or 0.6)
+            end
+            row.label:SetPoint("RIGHT", talent and row.talent or row.up, "LEFT", -2, 0)
             row.up:SetEnabled(index > 1)
             row.down:SetEnabled(index < #rows)
             row.UpdateHover()

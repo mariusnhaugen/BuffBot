@@ -79,7 +79,7 @@ describe("Greater Blessings", function()
 
         it("casts the player's own buffs before the Greater Blessings", function()
             local h = raidPaladin({ lists = { { "cast", "PALADIN", "Righteous Fury", true } } })
-            h:learn("Righteous Fury")
+            h:learn("Righteous Fury", "Improved Righteous Fury")
             h:joinRaid(many("PRIEST", 3))
             h:settle()
             assert.same({ "Blessing of Might", "Righteous Fury", "Greater Blessing of Wisdom > raid2" }, h:buffUp())

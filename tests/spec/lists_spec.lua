@@ -17,10 +17,12 @@ end
 
 describe("editable lists", function()
     describe("defaults", function()
-        it("cast order starts with Righteous Fury off", function()
+        it("cast order starts with Righteous Fury on, waiting for the talent", function()
             local h = Addon.load()
-            assert.same({ "Unique", "Blessing", "Righteous Fury (off)", "Oath of Light" },
+            assert.same({ "Unique", "Blessing", "Righteous Fury", "Oath of Light" },
                 names(h.ns.ListRows("cast", "PALADIN")))
+            assert.is_true(h.ns.RighteousFuryTalentOnly())
+            assert.is_false(h.ns.ListEdited("cast", "PALADIN"))
         end)
 
         it("class blessing lists end with what the class can't use, off", function()
@@ -92,6 +94,39 @@ describe("editable lists", function()
                 assert.is_true(h.ns.ListEdited("cast", class))
             end)
         end
+
+        describe("Righteous Fury's talent button, from before 2.7.2", function()
+            it("stays always for someone who had turned Righteous Fury on", function()
+                local h = Addon.load({ saved = { CAST_ORDER = { PALADIN = {
+                    { name = "Blessing", on = true },
+                    { name = "Unique", on = true },
+                    { name = "Righteous Fury", on = true },
+                    { name = "Oath of Light", on = true },
+                } } } })
+                assert.is_false(h.ns.RighteousFuryTalentOnly())
+            end)
+
+            it("stays always for someone who had ticked the old checkbox", function()
+                local h = Addon.load({ saved = { RIGHTEOUS_FURY = true } })
+                assert.is_false(h.ns.RighteousFuryTalentOnly())
+            end)
+
+            it("waits for the talent for everyone else, and keeps a saved Righteous Fury off", function()
+                local h = Addon.load({ saved = { CAST_ORDER = { PALADIN = {
+                    { name = "Blessing", on = true },
+                    { name = "Unique", on = true },
+                    { name = "Righteous Fury", on = false },
+                    { name = "Oath of Light", on = true },
+                } } } })
+                assert.is_true(h.ns.RighteousFuryTalentOnly())
+                assert.same({ "Blessing", "Unique", "Oath of Light" }, h.ns.ListOn("cast", "PALADIN"))
+            end)
+
+            it("keeps the choice once made", function()
+                local h = Addon.load({ saved = { RIGHTEOUS_FURY_TALENT = false } })
+                assert.is_false(h.ns.RighteousFuryTalentOnly())
+            end)
+        end)
 
         it("saves nothing for an old checkbox left at its default", function()
             local h = Addon.load({ saved = { IGNORE_THORNS = false, RIGHTEOUS_FURY = false } })
@@ -276,6 +311,78 @@ describe("list pages", function()
         local list = listOf(h, "Class Buff Order", "cast", "SHAMAN")
         assert.equal(h.env.C_Spell.GetSpellTexture(h.ns.SpellID("Windfury Weapon")), list.rows[3].icon:GetTexture())
         assert.is_truthy(list.rows[1].icon:GetTexture():find("QuestionMark"))
+    end)
+
+    describe("Righteous Fury's talent button", function()
+        local function rfRow(list)
+            for _, row in ipairs(list.rows) do
+                if row.name == "Righteous Fury" then return row end
+            end
+        end
+
+        it("shows only on Righteous Fury's row, lit, with the tank icon", function()
+            local h = Addon.load({ class = "PALADIN", known = { "Righteous Fury", "Improved Righteous Fury" } })
+            local list = listOf(h, "Class Buff Order", "cast", "PALADIN")
+            for _, row in ipairs(list.rows) do
+                assert.equal(row.name == "Righteous Fury", row.talent:IsShown())
+            end
+            local row = rfRow(list)
+            assert.is_false(row.talent.icon:IsDesaturated())
+            assert.equal("groupfinder-icon-role-large-tank", row.talent.icon.atlas)
+            assert.is_false(listOf(h, "Class Buff Order", "cast", "PRIEST").rows[1].talent:IsShown())
+        end)
+
+        it("falls back to the Protection icon on a client without the tank atlas", function()
+            local h = Addon.load({ class = "PALADIN",
+                missingAtlases = { ["groupfinder-icon-role-large-tank"] = true } })
+            assert.equal(236264, rfRow(listOf(h, "Class Buff Order", "cast", "PALADIN")).talent.icon:GetTexture())
+        end)
+
+        it("switches to always and back, greying out, and counts as an edit", function()
+            local h = Addon.load({ class = "PALADIN", known = { "Devotion Aura", "Blessing of Might", "Righteous Fury" } })
+            local list = listOf(h, "Class Buff Order", "cast", "PALADIN")
+            local row = rfRow(list)
+            assert.same({ "Devotion Aura", "Blessing of Might" }, h:buffUp())
+            row.talent:Click()
+            assert.is_false(h.ns.RighteousFuryTalentOnly())
+            assert.is_true(row.talent.icon:IsDesaturated())
+            assert.is_true(list.reset:IsShown())
+            assert.same({ "Righteous Fury" }, h:buffUp())
+            row.talent:Click()
+            assert.is_true(h.ns.RighteousFuryTalentOnly())
+            assert.is_false(list.reset:IsShown())
+        end)
+
+        it("hides while Righteous Fury is off, keeping the choice", function()
+            local h = Addon.load({ class = "PALADIN" })
+            local list = listOf(h, "Class Buff Order", "cast", "PALADIN")
+            local row = rfRow(list)
+            row.talent:Click()
+            row.toggle:Click()
+            assert.is_false(row.talent:IsShown())
+            row.toggle:Click()
+            assert.is_true(row.talent:IsShown())
+            assert.is_false(h.ns.RighteousFuryTalentOnly())
+        end)
+
+        it("follows Righteous Fury when it moves", function()
+            local h = Addon.load({ class = "PALADIN" })
+            local list = listOf(h, "Class Buff Order", "cast", "PALADIN")
+            list.rows[3].up:Click()
+            assert.is_true(list.rows[2].talent:IsShown())
+            assert.is_false(list.rows[3].talent:IsShown())
+        end)
+
+        it("goes back to waiting for the talent with the list's reset and Reset all", function()
+            local h = Addon.load({ class = "PALADIN" })
+            local list = listOf(h, "Class Buff Order", "cast", "PALADIN")
+            rfRow(list).talent:Click()
+            list.reset:Click()
+            assert.is_true(h.ns.RighteousFuryTalentOnly())
+            h.ns.SetRighteousFuryTalentOnly(false)
+            h.ns.ResetLists("cast")
+            assert.is_true(h.ns.RighteousFuryTalentOnly())
+        end)
     end)
 
     it("the list's reset button puts it back", function()

@@ -147,6 +147,18 @@ A Holy Paladin with the Oath of Light talent (spell 1328548, from Wowhead) keeps
 
 Result:
 
+### Righteous Fury with Improved Righteous Fury (Paladin, 2.7.2)
+
+Righteous Fury starts on but waits for the Improved Righteous Fury talent. Its row on the Class Buff Order page has a second button, the group finder's tank icon: lit means only with the talent, greyed means always. The button hides while Righteous Fury is off.
+
+1. Passed on the live servers (2026-11-30): [the talent's spell ID](PROBE_RESULTS.md#improved-righteous-fury-paladin) is 20468 at every rank, the ID BuffBot uses.
+2. With the talent and the button lit: the button offers Righteous Fury after your aura and blessing. Unlearn the talent (or test on a Paladin without it): it doesn't, and `/bb status` says "Righteous Fury (no Improved Righteous Fury talent)".
+3. Without the talent, click the button: it greys out, the list's reset button shows, and the button offers Righteous Fury. The tooltip changes as you click.
+4. Turn Righteous Fury off and on: the button hides and comes back as you left it. Move Righteous Fury up: the button moves with it, and the label isn't cut short.
+5. A Paladin who had Righteous Fury turned on before 2.7.2 still gets it with the button greyed (always).
+
+Result:
+
 ### Water Shield (Restoration Shaman, 2.7.2)
 
 Water Shield comes from a Restoration talent on Forever. It starts off on the Class Buff Order page, above Lightning Shield.
@@ -265,6 +277,7 @@ For 2.5 (raid coordination, `docs/plan/SPEC.md`). Run in a raid unless noted; Gr
 - [ ] [Raid blessings](#raid-blessings-25-at-level-60): the in-game run of 2.5 with two to four Paladins
 - [ ] [Raid blessing handovers](#raid-blessing-handovers-25-at-level-60): goodbye, reserves, waiting out an old holder's blessing, a joiner the roster doesn't show yet, and two Paladins on one slot
 - [x] [Spell and item IDs for raid roles and Greater Blessings](PROBE_RESULTS.md#spell-and-item-ids-for-raid-roles-and-greater-blessings): Moonkin Form, Moonkin Aura, Leader of the Pack, Symbol of Kings
+- [ ] [Righteous Fury with Improved Righteous Fury](#righteous-fury-with-improved-righteous-fury-paladin-272): the spell ID (step 1) passed; the rest needs a Paladin with and without the talent
 - [ ] [Water Shield](#water-shield-restoration-shaman-272): the spell ID (step 1) passed; the rest needs a Shaman with the talent
 - [ ] [Oath of Light](#oath-of-light-holy-paladin-252): the spell ID (step 6) passed; the rest needs a Holy Paladin who has the talent
 - [x] Sanctuary is gone from Forever (TODO 21): not found on the live servers (2026-11-05), and BuffBot's code doesn't use it

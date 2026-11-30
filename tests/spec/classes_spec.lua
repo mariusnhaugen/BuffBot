@@ -160,18 +160,33 @@ describe("per-class buff priority (vanilla spells)", function()
             assert.same({ "Blessing of Wisdom" }, h:buffUp())
         end)
 
-        it("skips Righteous Fury unless it's on in the cast order", function()
-            local h = Addon.load({ class = "PALADIN", known = { "Devotion Aura", "Blessing of Might", "Righteous Fury" } })
-            assert.same({ "Devotion Aura", "Blessing of Might" }, h:buffUp())
-        end)
+        describe("Righteous Fury", function()
+            local known = { "Devotion Aura", "Blessing of Might", "Righteous Fury" }
 
-        it("recommends Righteous Fury last when it's on in the cast order", function()
-            local h = Addon.load({
-                class = "PALADIN",
-                known = { "Devotion Aura", "Blessing of Might", "Righteous Fury" },
-                lists = { { "cast", "PALADIN", "Righteous Fury", true } },
-            })
-            assert.same({ "Devotion Aura", "Blessing of Might", "Righteous Fury" }, h:buffUp())
+            it("is skipped without Improved Righteous Fury", function()
+                local h = Addon.load({ class = "PALADIN", known = known })
+                assert.same({ "Devotion Aura", "Blessing of Might" }, h:buffUp())
+            end)
+
+            it("comes last with Improved Righteous Fury talented", function()
+                local h = Addon.load({ class = "PALADIN", known = known })
+                h:learn("Improved Righteous Fury")
+                assert.same({ "Devotion Aura", "Blessing of Might", "Righteous Fury" }, h:buffUp())
+            end)
+
+            it("set to always, comes without the talent", function()
+                local h = Addon.load({ class = "PALADIN", known = known, saved = { RIGHTEOUS_FURY_TALENT = false } })
+                assert.same({ "Devotion Aura", "Blessing of Might", "Righteous Fury" }, h:buffUp())
+            end)
+
+            it("turned off, is skipped even with the talent", function()
+                local h = Addon.load({
+                    class = "PALADIN",
+                    known = { "Devotion Aura", "Blessing of Might", "Righteous Fury", "Improved Righteous Fury" },
+                    lists = { { "cast", "PALADIN", "Righteous Fury", false } },
+                })
+                assert.same({ "Devotion Aura", "Blessing of Might" }, h:buffUp())
+            end)
         end)
 
     end)

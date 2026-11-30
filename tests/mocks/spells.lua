@@ -38,6 +38,7 @@ local byName = {
     ["Blessing of Kings"] = 20217,
     ["Greater Blessing of Kings"] = 25898,
     ["Righteous Fury"] = 25780,
+    ["Improved Righteous Fury"] = 20468, -- a talent, rank 1
     ["Oath of Light"] = 1328548,
     -- PRIEST
     ["Power Word: Fortitude"] = 1243,
