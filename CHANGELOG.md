@@ -1,5 +1,9 @@
 # BuffBot
 
+## 2.7.3
+
+- Arcane Censer: new option to use the Censer when Magical Awareness is missing or has under 5 minutes left. Off by default.
+
 ## 2.7.2 
 
 - Paladins: Righteous Fury option to only suggest when you're in tank spec (Switches on Improved Righteous Fury being talented)
