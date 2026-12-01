@@ -76,6 +76,14 @@ return function(state, env)
         state.gcdUntil = state.time + 1.5
     end
 
+    env.C_Container = {
+        GetItemCooldown = function(itemID)
+            local cd = state.itemCooldowns[itemID]
+            if not cd then return 0, 0, 1 end
+            return cd.start, cd.duration, 1
+        end,
+    }
+
     env.C_Item = {
         -- Weapons only: class 2, subclass 20 for a fishing pole (Items.fishingPoles)
         GetItemInfoInstant = function(itemID)

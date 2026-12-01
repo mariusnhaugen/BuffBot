@@ -419,6 +419,8 @@ local spellIDTable = {
     -- FOOD
     ["Well Fed"] = 19705,
     ["Food"] = 433,
+    -- ITEMS
+    ["Magical Awareness"] = 1297774, -- Arcane Censer, probed on the live servers (2026-12-01)
     -- TRACKING
     ["Find Minerals"] = 2580,
     ["Find Herbs"] = 2383,
@@ -432,6 +434,9 @@ local spellIDTable = {
     ["Track Giants"] = 19882,
     ["Track Dragonkin"] = 19879,
 }
+
+-- Arcane Censer: a bag item whose use puts Magical Awareness on the player
+BuffBot.ARCANE_CENSER = 275730
 
 function BuffBot.SpellID(spellString)
     return spellIDTable[spellString]

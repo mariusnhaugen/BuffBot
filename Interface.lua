@@ -74,13 +74,15 @@ function BuffBot.UpdateMacro(spellName, unit, firstSpell)
     ShowMacro(C_Spell.GetSpellTexture(BuffBot.SpellName(spellName)), macro)
 end
 
--- Uses an item on the weapon in invSlot (16 main hand, 17 off hand). By item
--- ID, so the macro works in any client language.
+-- Uses an item, on the weapon in invSlot (16 main hand, 17 off hand) if
+-- given. By item ID, so the macro works in any client language.
 function BuffBot.UpdateItemMacro(itemID, invSlot)
     if InCombatLockdown() then return end
     macroButton.spell = nil
     macroButton.hasFirstSpell = false
-    ShowMacro(C_Item.GetItemIconByID(itemID), "/use item:" .. itemID .. "\n/use " .. invSlot)
+    local macro = "/use item:" .. itemID
+    if invSlot then macro = macro .. "\n/use " .. invSlot end
+    ShowMacro(C_Item.GetItemIconByID(itemID), macro)
 end
 
 -- A reminder with nothing to cast. The text hangs off the button, so the button
@@ -185,6 +187,7 @@ function BuffBot.UpdateSuggestionList(missing)
         end
         local text = BuffBot.DisplayName(missing[i].buff)
         if missing[i].reminder then text = "Eat food (" .. text .. ")" end
+        if missing[i].item then text = C_Item.GetItemNameByID(missing[i].item) or text end
         -- "→" isn't in the game font
         if missing[i].class then
             text = text .. " > " .. ClassLabel(missing[i].class)

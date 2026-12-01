@@ -44,6 +44,7 @@ function State.new(class)
         weaponEnchants = {},
         enchantEntry = nil, -- entry Harness:enchantWeapon uses by default (2)
         bags = {}, -- item ID -> count
+        itemCooldowns = {}, -- item ID -> { start, duration }
         group = false,
         raid = false,
         -- Other group members by unit ("party1", or "raid2" on: the player is

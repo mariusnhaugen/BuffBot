@@ -397,6 +397,24 @@ local function EatReminderDue()
     return not hasAura("Well Fed") and not hasAura("Food")
 end
 
+-- The Arcane Censer when its buff, Magical Awareness, is missing or running
+-- low, and the Censer is in the bags and off cooldown. A use while the buff
+-- is up refreshes it. Nothing fires when the 30 second cooldown ends, so the
+-- button picks it up on the next event after.
+local function CenserOnCooldown()
+    local start, duration = C_Container.GetItemCooldown(BuffBot.ARCANE_CENSER)
+    -- Over a global cooldown, so the one after another cast doesn't count
+    return start > 0 and duration > 1.5 and start + duration > GetTime()
+end
+
+local function CenserEntry()
+    if not BuffBot.config.ARCANE_CENSER then return end
+    if C_Item.GetItemCount(BuffBot.ARCANE_CENSER) == 0 then return end
+    if CenserOnCooldown() then return end
+    if not UnitMissing("player", "Magical Awareness") then return end
+    return { buff = "Magical Awareness", unit = "player", item = BuffBot.ARCANE_CENSER }
+end
+
 -- Every cast the button would make, in order, as { buff, unit } entries. The
 -- button casts the first, and the suggestion list shows them all. A group
 -- buff goes on everyone before the next buff starts. Raid blessings come
@@ -435,6 +453,9 @@ function BuffBot.MissingBuffs()
             end
         end
     end
+    -- The player's own, so ahead of raid blessings
+    local censer = CenserEntry()
+    if censer then table.insert(missing, censer) end
     for _, entry in ipairs(later) do table.insert(missing, entry) end
     if last then table.insert(missing, last) end
     -- Always last, so it never gets in the way of a cast
@@ -566,6 +587,8 @@ function BuffBot.CheckPlayerBuffs()
     local poison = BuffBot.WeaponPoisons[buff]
     if entry.reminder then
         BuffBot.UpdateReminder(buff)
+    elseif entry.item then
+        BuffBot.UpdateItemMacro(entry.item)
     elseif poison then
         BuffBot.UpdateItemMacro(BuffBot.PoisonItem(buff), poison.invSlot)
     else

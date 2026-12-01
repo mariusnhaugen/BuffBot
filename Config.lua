@@ -65,6 +65,7 @@ function BuffBot.GetDefaultConfig()
     defaultConfig.HIDE_ICON = false
     defaultConfig.HIDE_TEXT = false
     defaultConfig.EAT_REMINDER = false
+    defaultConfig.ARCANE_CENSER = false
     defaultConfig.DEBUG_MODE = false
 
     defaultConfig.BLOODRAGE = false
@@ -401,6 +402,8 @@ function BuffBot.RegisterSettings()
         BuffBot.UpdateSuggestionList)
     addCheckbox("EAT_REMINDER", "Remind me to eat while leveling",
         "Below the level cap, reminds you when you aren't Well Fed. Cooked food gives more XP from kills. The button can't eat for you, so pressing it does nothing while the reminder shows.")
+    addCheckbox("ARCANE_CENSER", "Use Arcane Censer",
+        "When Magical Awareness is missing or has under 5 minutes left, and the Arcane Censer is in your bags, the button uses it.")
 
     add({ kind = "button", label = "Button Position", buttonText = "Reset Button Position",
         tooltip = "Moves the button back to the middle of the screen. You can move it by holding Alt and dragging.",

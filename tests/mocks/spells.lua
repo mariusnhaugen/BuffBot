@@ -66,6 +66,8 @@ local byName = {
     -- FOOD
     ["Well Fed"] = 19705,
     ["Food"] = 433,
+    -- ITEMS
+    ["Magical Awareness"] = 1297774,
     -- TRACKING
     ["Find Minerals"] = 2580,
     ["Find Herbs"] = 2383,

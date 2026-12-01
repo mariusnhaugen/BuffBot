@@ -251,6 +251,8 @@ function Harness:shown()
     if itemID then
         return Items.nameOf(tonumber(itemID)) .. " on " .. invSlot
     end
+    itemID = macro:match("^/use item:(%d+)$")
+    if itemID then return Items.nameOf(tonumber(itemID)) end
     return macro:match("^/cast %[target=[^%]]+%](.+)$")
 end
 

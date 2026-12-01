@@ -167,6 +167,18 @@ Water Shield comes from a Restoration talent on Forever. It starts off on the Cl
 2. Turn Water Shield on: the button offers Water Shield instead of Lightning Shield. With either shield up, it offers neither.
 3. Without the talent, with Water Shield turned on: the button offers Lightning Shield as before.
 
+### Arcane Censer (any class, 2.7.3)
+
+Turn on "Use Arcane Censer" with the Censer (item 275730) in your bags.
+
+Known (2026-12-01): 30 second cooldown, 2 hour buff, and an early use refreshes the buff.
+
+1. Without Magical Awareness: the button shows the Censer's icon, the text says "Arcane Censer", and a press uses it and puts the buff on you.
+2. With the buff up, the button stays hidden until under 5 minutes are left, then offers the Censer again. With the Censer out of your bags, it stays hidden.
+3. Use the Censer, then click Magical Awareness off: the button stays hidden for the cooldown and shows the Censer again soon after. `/dump C_Container.GetItemCooldown(275730)` should show a 30 second duration.
+
+Result:
+
 ### Group buffing on the button (in a party)
 
 The button buffs you, then each member who is missing the buff and in range, and the text shows their name. Warriors and Rogues never get Arcane Intellect or Divine Spirit. A member out of range drops off the list and comes back within a couple of seconds of walking back. No errors in combat.

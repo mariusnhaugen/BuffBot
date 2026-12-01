@@ -173,6 +173,7 @@ commit.
 
 ## Done
 
+- [x] 51. Use Arcane Censer (2.7.3), off by default: the button uses the Censer (item 275730) when Magical Awareness (spell 1297774, 2 hours) is missing or under 5 minutes, and the Censer is in the bags. An early use refreshes the buff. Skipped while on its 30 second cooldown, and picked up on the next event after
 - [x] 45. No weapon buffs while a fishing pole is equipped (2.6.9, `d83cba0`): Shaman imbues and Rogue poisons are skipped while the hand holds an item of weapon class 2, subclass 20 (`C_Item.GetItemInfoInstant`). Checking that Forever reports that subclass is in TESTING.md
 - [x] 41. Skip a buff under a stronger scroll (2.6.3), since the cast fails with "A more powerful spell is active". Arcane Intellect (2, 7, 15, 22, 31) and Power Word: Fortitude (4, 10, 26, 42, 56, 70) against scrolls of 4, 8, 12, 16, from Wowhead's Forever database. Divine Spirit rank 1 (17) beats the best Spirit scroll (15), so it's left out. Ranks that beat every scroll never look at auras. Not covered, until someone reports it: a high-rank caster's buff dropping to a lower rank on a low-level target
 - [x] 42. Remind players to eat while leveling (2.6.2), since Forever's cooked food gives 5% more XP from kills. A reminder only, off by default: no food list or bag check, and any Well Fed counts. Offering the food on the button is a possible next step

@@ -21,6 +21,7 @@ globals = {
 -- IsUsableSpell are removed there, so they are deliberately not listed.
 read_globals = {
     "C_AddOns",
+    "C_Container",
     "TARGET",
     "C_ChatInfo",
     "C_Secrets",
