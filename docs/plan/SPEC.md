@@ -102,25 +102,44 @@ In game: `./deploy.sh` copies the add-on into the AddOns folder.
 Feral, Enhancement and Ret are melee; Balance and Elemental are caster.
 
 **Detection, first match wins:**
-1. Manual list (`/bb role`), saved account-wide in `BuffBotConfig.ROLES`
-   (`{ ["First Last"] = "melee" }`). Not shared with other Paladins.
+1. Manual list (`/bb role`), in `BuffBotConfig.ROLES`
+   (`{ ["First Last"] = "melee" }`). Local, never shared, and cleared on a
+   real login (kept on `/reload`): it fixes a mistake for one session.
 2. Group markers: main-tank mark → tank; `combatRole` from
-   `GetRaidRosterInfo` (or `UnitGroupRolesAssigned`) if Forever fills it in.
-3. Talent auras seen on the member: Moonkin Form, or Moonkin Aura from that
-   Druid → caster; Leader of the Pack with `sourceUnit` = that Druid →
-   melee. Not Cat Form (travel form), not Sanctity Aura. IDs are Classic's
-   (24858, 24907, 24932) until checked.
-4. Inspect, for still-unknown hybrids (Druid, Shaman, Paladin; Warrior for
-   Prot when nobody is main-tank marked).
+   `GetRaidRosterInfo` (or `UnitGroupRolesAssigned`) → tank or healer.
+3. Announced (2.8): the role a member running BuffBot sends for themselves,
+   from their signature talents (see "Shared roles"). Raids and parties.
+   For yourself, your own role in its place: signature talents, then talent
+   points where the client has `GetTalentTabInfo` (Forever doesn't).
+4. Seen: talent auras (Moonkin Form, or Moonkin Aura from that Druid →
+   caster; Leader of the Pack with `sourceUnit` = that Druid → melee), or
+   Inspect, the player's own or shared by another BuffBot Paladin
+   (source `shared`). Raids only; never for yourself.
 5. Class default.
 
-Layers 3 and 4 are cached in `roleByGUID[guid] = { role, source }` for the
-session, dropped when the member leaves. Until a result arrives, the class
-default applies. When a role changes, a blessing already up stays until due.
-Respecs aren't handled (TODO 32); `/bb role` fixes mistakes.
+**Inspect** reads the member's talents from the trait config Inspect fills
+in (`C_Traits`, config -1), and matches them against the same signature
+talents. Talents read that match nothing give up on the member for the
+session (the class default stands); talents not read yet count as a failed
+try.
 
-**Your own role** comes from your own talents (`GetTalentTabInfo`, no Inspect
-needed), overridden by the manual list.
+Seen roles are kept in `roleByGUID[guid] = { role, source, at, shared }`
+for 30 minutes, then dropped, which puts the member back in the Inspect
+queue (TODO 32: a non-BuffBot member who swapped spec). Announced roles are
+kept until the member sends another, clears it (`-`) or leaves. Until a
+result arrives, the class default applies. When a role changes, a blessing
+already up stays until due.
+
+**Signature talents** (`SIGNATURES` in `Roles.lua`, checked with
+`IsPlayerSpell`, first match wins): Druid Eclipse → caster, Primal Bite
+→ tank (also with Shifting Power: pure bears are rare), Shifting Power →
+melee, Swiftmend → healer; Shaman Lightning Mastery →
+caster, Stormstrike → melee, Tidal Mastery or Nature's Swiftness → healer,
+Elemental Alacrity → caster, Mental Dexterity → melee; Paladin Oath of Light → healer (first: deep Holy beats shallow talents
+from other trees), Holy Shield or Shield Specialization → tank, Repentance or
+Seal of Command → melee; Warrior
+Shield Slam → tank. No match: nothing is announced, and the other signals or the class default
+decide.
 
 ### Slots: one blessing per Paladin for the whole raid
 
@@ -186,7 +205,43 @@ Blessing casts are held while settling (self-buffs and auras aren't), so
 nobody spends 60 minutes holding a blessing that belongs to another slot.
 
 **Who sends nothing:** a Paladin with "Buff your group" off, anyone in a
-battleground or arena, and every non-Paladin.
+battleground or arena, and every non-Paladin (slot messages; see below for
+roles).
+
+### Shared roles (2.8, TODO 33 and 37)
+
+So every BuffBot Paladin works from the same roles, and only one of them
+inspects each member. Same prefix; `RAID` in a raid, `PARTY` in a party.
+Forever's group finder only puts players in an ordinary group (no instance
+group, no teleport), so `INSTANCE_CHAT` is never needed.
+Clients before 2.8 only parse `BB` tags, so they ignore these.
+
+```
+BR:v1:<role|->                      my own role; "-" clears the one I sent
+BR?:v1                              a Paladin in a party asks for roles
+BS:v1:<guid>=<role>/<a|i>/<age>,... roles seen on others (a aura, i Inspect), age in seconds
+```
+
+- `BR` is sent by any BuffBot user of a class with signature talents
+  (Druid, Shaman, Paladin, Warrior), outside PvP: once on joining a group
+  (or the first roster check after login or reload), when the role changes
+  (`SPELLS_CHANGED`, which fires on a talent change or spec swap, checked
+  once after 1 s), and in answer to a request after a random 0–2 s, unless
+  it went out since. Without a role, nothing, unless one was sent before
+  (then `-`).
+- The request is the coordination hello (`BB?`) in a raid, and `BR?` in a
+  party, sent by a Paladin buffing the group when it joins.
+- `BS` goes out, in a raid among coordinating Paladins, for each role the
+  player works out from an aura or Inspect, and in answer to a hello, from
+  the first Paladin by name (not counting the newcomer) only, as batches
+  that fit in 255 bytes. Receivers keep the entries as their own (source
+  `shared`), dated by the age sent so a relayed entry still expires 30
+  minutes after it was seen, and don't pass them on. A newer entry kept
+  stands. Only a Paladin's `BS` counts.
+- Inspects wait while a hello settles, so a newcomer has the shared roles
+  before it starts.
+- A refused `BR` or `BR?` is sent again on `PLAYER_REGEN_ENABLED` or after
+  2 s; a refused `BS` is dropped (the newcomer inspects for itself).
 
 ### Slot rules
 
