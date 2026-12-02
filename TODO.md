@@ -85,66 +85,14 @@ commit.
     fill goes to them (3 Mages, a Priest and a Druid: the Druid tanks).
     Keep the tank and healer classes in a table, since Forever may change
     them.
-- 50. Inspect for Feral Druids and Enhancement Shamans, in parties and
-  raids. The group role (31) can't tell melee from caster, so these fall to
-  the class lists: an Enhancement Shaman gets Wisdom before Might, and a
-  Feral cat gets Wisdom from a second Paladin. Inspect only runs for
-  Paladins in a raid today, and talents don't always match the job while
-  leveling (31, 40).
-- 37. Paladins can disagree on a member's role. Each BuffBot Paladin works
-  out roles on its own: `/bb role` is saved per player, Inspect results
-  land at different times, and Kings' slot doesn't inspect at all. With
-  three Paladins, Wisdom's and Might's holders each decide who their
-  blessing does nothing for, so if they disagree on a hybrid, both may skip
-  them and the member misses Might or Wisdom; a manual role set by one Paladin never
-  clears up. Most of the fix is sharing roles: 33 (hybrids announce their
-  own), and sending manual roles to the other Paladins. Short of that, a
-  Paladin could give its slot's blessing to a hybrid whatever role it
-  worked out.
-- 40. Role detection for Paladins whose talent points don't match their
-  job. First: Forever has no `GetTalentTabInfo` (found 2026-11-17), so
-  talent roles, your own and from Inspect, are off until the "Talent API"
-  probe in TESTING.md finds what replaced it. `Roles.lua` `TalentRole` picks the tree with the most points, so a
-  36/0/15 damage Paladin reads as healer, and a 21/30/0 healer as tank.
-  Forever reshuffled the Holy, Protection and Retribution talents, so point
-  layouts are even less reliable. Only missing a Paladin who wants Might
-  really costs anything: healer and caster share Wisdom > Kings.
-  - Infusion of Light lookup: `C_SpecializationInfo.GetTalentInfo({
-    specializationIndex, talentIndex, isInspect })` returns `rank` and
-    `spellID`; deep Holy without Infusion of Light means damage. Unknown:
-    whether it survived the reshuffle, its ID, and whether every Holy
-    healer takes it.
-  - Weapon check after Inspect: a two-hander in `GetInventoryItemLink(unit,
-    16)`, or an empty slot 17, means melee. Unknown: whether Forever returns
-    item links after Inspect.
-  - An own-role dropdown on the settings page ("My role: Auto / Tank /
-    Healer / Melee / Caster"), announced to the raid with 33: the exact
-    answer for BuffBot users.
-  - Rejected: counting casts in the combat log (too late, too costly).
-  - Leaning: the talent and weapon checks as a guess ahead of point count,
-    the dropdown as the exact answer.
-- 32. Stale roles after a respec, after 2.5. Part 2 (29) caches Inspect
-  results per GUID for the session, so a Resto Druid who goes Feral
-  mid-raid keeps getting Wisdom until the session ends; for now the manual
-  list (`/bb role`) fixes it. Ideas:
-  - A fresher, cheaper signal (talent aura, main-tank mark) that disagrees
-    with the cached result wins and drops the cache entry.
-  - Re-inspect when a raid member casts a spec-change or talent-reset
-    spell (`UNIT_SPELLCAST_SUCCEEDED`), if Forever has one and add-ons can
-    see it. Needs a probe.
-  - Expire cached results after about 30 minutes.
-- 33. Hybrids with BuffBot announce their own role. A Druid, Shaman,
-  Paladin or Warrior running BuffBot already knows its role from its own
-  talents (`GetTalentTabInfo`, plus the manual list), so it can tell the
-  raid over add-on messages and the Paladins skip detection layers 3–4
-  (talent auras, Inspect) for that member. Also fixes TODO 32 for them:
-  re-announce after a respec.
-  - The manual list (layer 1) still wins over an announced role.
-  - Needs a message the `BB:v1` rules don't treat as an outsider's, or a
-    protocol bump; non-Paladins would send it too.
-
-### Future feature suggestions
-
+- 32. Stale roles after a respec, for members without BuffBot (BuffBot
+  users announce their swap, 2.8). Seen roles expire after 30 minutes; a
+  quicker fix waits on the "Another member's spec swap" probe in TESTING.md.
+- 50. Inspect in parties, for Feral Druids and Enhancement Shamans without
+  BuffBot. BuffBot users announce their role (2.8), and in raids Inspect
+  now reads talents against the same signature list (2.8). Parties still
+  use the class lists for the rest, because Inspect only runs for Paladins
+  in a raid. Waits on "Inspect at any range" in TESTING.md.
 - 36. Share out other classes' raid buffs (distant future). Raid buffs
   are raid-wide, so there's nothing to split by subgroup. The scope is more
   like hiding the buff for some of the casters (two Mages: only one is
@@ -172,6 +120,9 @@ commit.
   instead.
 
 ## Done
+
+- [x] 40. Roles from talents (2.8): signature talents (`SIGNATURES` in `Roles.lua`) replace points per tree, which Forever can't read, for the player (`IsPlayerSpell`) and by Inspect (`C_Traits`, config -1). Rejected: an own-role dropdown, since the talents answer it
+- [x] 33 and 37. Shared roles (2.8): hybrids running BuffBot announce their role from signature talents (`IsPlayerSpell`), on joining, after a spec swap, and when a Paladin asks; Paladins share roles seen from auras and Inspect, so they agree and only one inspects each member. `/bb role` lasts until logging out. Signature IDs to check: "Signature talents" in TESTING.md
 
 - [x] 51. Use Arcane Censer (2.7.3), off by default: the button uses the Censer (item 275730) when Magical Awareness (spell 1297774, 2 hours) is missing or under 5 minutes, and the Censer is in the bags. An early use refreshes the buff. Skipped while on its 30 second cooldown, and picked up on the next event after
 - [x] 45. No weapon buffs while a fishing pole is equipped (2.6.9, `d83cba0`): Shaman imbues and Rogue poisons are skipped while the hand holds an item of weapon class 2, subclass 20 (`C_Item.GetItemInfoInstant`). Checking that Forever reports that subclass is in TESTING.md
