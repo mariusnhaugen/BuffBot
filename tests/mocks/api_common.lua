@@ -204,8 +204,9 @@ return function(state, env)
     env.UIParent = newRegion(env, "Frame", "UIParent")
 
     -- Units, group and combat
+    -- "target" is whichever unit state.target names
     local function member(unit)
-        return state.members[unit]
+        return state.members[state:resolve(unit)]
     end
 
     function env.UnitClass(unit)
@@ -264,6 +265,11 @@ return function(state, env)
         if state:resolve(unit) == "player" then return "Player-" .. state.playerName end
         local m = member(unit)
         return m and (m.guid or ("Player-" .. m.name))
+    end
+
+    -- Every unit in the fake game is a player
+    function env.UnitIsPlayer(unit)
+        return env.UnitExists(unit)
     end
 
     function env.UnitExists(unit)

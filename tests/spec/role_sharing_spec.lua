@@ -311,7 +311,7 @@ describe("shared roles", function()
             assert.is_true(h:printed("Shifting Power 1322605 TAKEN"))
             assert.is_true(h:printed("Primal Bite 407995 no"))
             assert.is_true(h:printed("Your role: melee (talents)"))
-            assert.is_true(h:printed("Inspect: no talents to read"))
+            assert.is_true(h:printed("Target another player and run this again"))
         end)
 
         it("/bb debug talents says when nothing is announced", function()
@@ -323,19 +323,48 @@ describe("shared roles", function()
             assert.is_true(mage:printed("no signature talents for this class"))
         end)
 
-        it("/bb debug talents reads the inspected target", function()
-            local h = paladin()
-            h:joinRaid({ { class = "SHAMAN", name = "Storm", learned = { "Stormstrike" } } })
-            h.env.NotifyInspect("raid2")
-            h.env.UnitExists = function(unit) return unit == "target" or unit == "player" end
-            h.env.UnitClass = function(unit)
-                if unit == "target" then return "Shaman", "SHAMAN", 7 end
-                return "Paladin", "PALADIN", 2
+        describe("with a target", function()
+            local function targeting(member)
+                local h = paladin()
+                h:joinRaid({ member })
+                h:settle()
+                h.state.inspects = {}
+                h.state.target = "raid2"
+                return h
             end
-            h:slash("debug talents")
-            assert.is_true(h:printed("Last Inspect: 1 talents read, matched as SHAMAN (your target)"))
-            assert.is_true(h:printed("Stormstrike 17364 TAKEN"))
-            assert.is_true(h:printed("Their role from talents: melee"))
+
+            it("inspects them and prints their talents when the answer comes", function()
+                local h = targeting({ class = "SHAMAN", name = "Storm", learned = { "Stormstrike" } })
+                h:slash("debug talents")
+                assert.is_true(h:printed("Inspecting Storm..."))
+                assert.same({ "target" }, h.state.inspects)
+                h:fire("INSPECT_READY", h.env.UnitGUID("raid2"))
+                assert.is_true(h:printed("Storm (SHAMAN), 1 talents read:"))
+                assert.is_true(h:printed("Stormstrike 17364 TAKEN"))
+                assert.is_true(h:printed("Their role from talents: melee"))
+            end)
+
+            it("holds the Inspect queue while it waits, and says when no answer comes", function()
+                local h = targeting({ class = "DRUID", name = "Cat", learned = { "Shifting Power" } })
+                h:slash("debug talents")
+                h.state:advance(4)
+                assert.same({ "target" }, h.state.inspects)
+                h.state:advance(1)
+                assert.is_true(h:printed("No answer from inspecting Cat."))
+                h.state:advance(1.5)
+                assert.same({ "target", "raid2" }, h.state.inspects)
+            end)
+
+            it("says why it can't inspect", function()
+                local h = targeting({ class = "DRUID", name = "Cat", inRange = false })
+                h:slash("debug talents")
+                assert.is_true(h:printed("Can't inspect Cat: out of range?"))
+                h.state.members.raid2.inRange = true
+                h:enterCombat()
+                h:slash("debug talents")
+                assert.is_true(h:printed("Can't inspect Cat in combat."))
+                assert.same({}, h.state.inspects)
+            end)
         end)
 
         it("/bb debug messaging shows the channel and the roles heard", function()

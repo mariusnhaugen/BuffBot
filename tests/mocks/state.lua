@@ -51,6 +51,7 @@ function State.new(class)
         -- raid1): { name, class, subgroup, dead, offline, visible, inRange, auras }
         members = {},
         playerSubgroup = 1,
+        target = nil, -- the unit the player targets, e.g. "raid2"
         time = 1000,
         timers = {}, -- { at = time, callback } from C_Timer.After
         printed = {},
@@ -103,6 +104,7 @@ end
 
 -- The player's own unit in a raid
 function State:resolve(unit)
+    if unit == "target" and self.target then return self:resolve(self.target) end
     if self.raid and unit == "raid1" then return "player" end
     return unit
 end

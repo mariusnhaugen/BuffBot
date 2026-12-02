@@ -286,6 +286,7 @@ local HYBRIDS = { DRUID = true, SHAMAN = true, PALADIN = true }
 local tries = {} -- GUID -> inspects tried
 local pending -- { guid, at } for the inspect waiting on INSPECT_READY
 local inspecting = false -- the queue's timer is running
+local debugInspect -- { guid, name, class } that /bb debug talents waits on
 
 local function AnyMainTank()
     for i = 1, GetNumGroupMembers() do
@@ -305,6 +306,8 @@ local function MayInspect()
     if BuffBot.Coordinating() and BuffBot.MySlot() == "K" then return false end
     -- A hello's answers bring the roles the other Paladins have seen
     if BuffBot.BlessingsOnHold() then return false end
+    -- /bb debug talents is waiting on an inspect of its own
+    if debugInspect then return false end
     return not (InspectFrame and InspectFrame:IsShown())
 end
 
@@ -370,6 +373,7 @@ end
 -- The answer to the queue's inspect, not to anyone else's. The roster may
 -- have moved the member to another unit since the inspect went out.
 function BuffBot.InspectReady(guid)
+    if debugInspect and guid == debugInspect.guid then return BuffBot.DebugInspectReady() end
     if not pending or guid ~= pending.guid then return end
     local unit = RaidUnitOf(guid)
     local talents = unit and InspectedTalents()
@@ -527,8 +531,11 @@ local function SignatureLines(class, has)
     return lines
 end
 
+local DEBUG_INSPECT_WAIT = 5 -- seconds before /bb debug talents stops waiting
+
 -- /bb debug talents: the player's signature talents and the role they give,
--- and the same for the last member inspected, if their talents can be read
+-- then, with another player targeted, the same for them once an inspect of
+-- their talents comes back
 function BuffBot.TalentsReport()
     local class = BuffBot.playerclass
     print("BuffBot talents (" .. class .. "), checked in order, first taken wins:")
@@ -538,19 +545,43 @@ function BuffBot.TalentsReport()
     print("Your role: " .. (role or "none") .. " (" .. source .. ")"
         .. (BuffBot.SelfRole() and "" or "; no signature taken, so nothing is announced"))
 
-    local talents = InspectedTalents()
-    if not talents then
-        print("Inspect: no talents to read (inspect someone first: target them, /run NotifyInspect(\"target\"))")
+    if not UnitExists("target") or not UnitIsPlayer("target") or UnitIsUnit("target", "player") then
+        print("Target another player and run this again to read their talents.")
         return
     end
-    local inspectedClass = UnitExists("target") and select(2, UnitClass("target"))
-    local count = 0
-    for _ in pairs(talents) do count = count + 1 end
-    print("Last Inspect: " .. count .. " talents read" .. (inspectedClass and (", matched as " .. inspectedClass
-        .. " (your target)") or ""))
-    if inspectedClass then
+    local name = GetUnitName("target", true)
+    if InCombatLockdown() then return print("Can't inspect " .. name .. " in combat.") end
+    if not CanInspect("target") then return print("Can't inspect " .. name .. ": out of range?") end
+    local guid = UnitGUID("target")
+    debugInspect = { guid = guid, name = name, class = select(2, UnitClass("target")) }
+    if pending then StopInspect() end
+    NotifyInspect("target")
+    print("Inspecting " .. name .. "...")
+    C_Timer.After(DEBUG_INSPECT_WAIT, function()
+        if not debugInspect or debugInspect.guid ~= guid then return end
+        debugInspect = nil
+        print("No answer from inspecting " .. name .. ".")
+        BuffBot.StartInspecting()
+    end)
+end
+
+-- The answer to /bb debug talents' inspect: the target's signature talents
+-- and the role they give
+function BuffBot.DebugInspectReady()
+    local target = debugInspect
+    debugInspect = nil
+    local talents = InspectedTalents()
+    ClearInspectPlayer()
+    if not talents then
+        print("Inspected " .. target.name .. ", but no talents could be read.")
+    else
+        local count = 0
+        for _ in pairs(talents) do count = count + 1 end
+        print(target.name .. " (" .. target.class .. "), " .. count .. " talents read:")
+        if not SIGNATURES[target.class] then print("  no signature talents for this class") end
         local has = function(id) return talents[id] end
-        for _, line in ipairs(SignatureLines(inspectedClass, has)) do print(line) end
-        print("Their role from talents: " .. (SignatureRole(inspectedClass, has) or "none"))
+        for _, line in ipairs(SignatureLines(target.class, has)) do print(line) end
+        print("Their role from talents: " .. (SignatureRole(target.class, has) or "none"))
     end
+    BuffBot.StartInspecting()
 end

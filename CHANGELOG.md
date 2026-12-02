@@ -7,7 +7,7 @@
 - Paladins: inspecting works again on Forever, and BuffBot Paladins share what they find, so they agree on everyone's role and only one of them inspects each player. No more hybrids skipped because two Paladins disagreed on their role.
 - Roles found by inspecting are checked again after 30 minutes, to catch a spec swap.
 - `/bb role` overrides now last until you log out, so a fix for one raid doesn't stick around.
-- New `/bb debug talents` and `/bb debug messaging`: print the talents BuffBot reads your role from (and your inspected target's), and the role messages it sends and hears. Handy for bug reports.
+- New `/bb debug talents` and `/bb debug messaging`: print the talents BuffBot reads your role from (and, with someone targeted, theirs), and the role messages it sends and hears. Handy for bug reports.
 
 ## 2.7.3
 
