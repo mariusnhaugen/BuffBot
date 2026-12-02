@@ -475,6 +475,25 @@ describe("roles", function()
             assert.same({ "tank", "talents" }, own("WARRIOR", { "Shield Slam" }))
         end)
 
+        it("comes from the talent tree, whose ID stays the same at every rank", function()
+            -- Known by a higher rank's ID, so IsPlayerSpell misses rank 1's
+            local h = Addon.load({ class = "DRUID" })
+            h.state.ownTalents = { "Primal Bite" }
+            h:fire("SPELLS_CHANGED")
+            assert.same({ "tank", "talents" }, { h.ns.RoleOf("player") })
+        end)
+
+        it("follows a talent change in the tree", function()
+            local h = Addon.load({ class = "DRUID" })
+            h.state.ownTalents = { "Primal Bite" }
+            h:fire("SPELLS_CHANGED")
+            assert.equal("tank", h.ns.RoleOf("player"))
+            h.state.ownTalents = { "Eclipse" }
+            assert.equal("tank", h.ns.RoleOf("player"))
+            h:fire("SPELLS_CHANGED")
+            assert.same({ "caster", "talents" }, { h.ns.RoleOf("player") })
+        end)
+
         it("is the class default without a signature talent", function()
             assert.same({ "healer", "class" }, own("DRUID", {}))
             assert.same({ "healer", "class" }, own("SHAMAN", {}))

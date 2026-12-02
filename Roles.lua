@@ -128,9 +128,15 @@ end
 
 -- The player's own role from their signature talents, or from the talent tree
 -- with the most points on a client that has GetTalentTabInfo. nil when
--- neither says.
+-- neither says. A talent counts when the talent tree has it, which gives one
+-- ID whatever the rank, as Inspect sees it; or when IsPlayerSpell knows the
+-- ID, for a client without the tree. IsPlayerSpell alone misses a castable
+-- talent past rank 1: Primal Bite's ranks each have their own ID, and a
+-- trained higher rank hides rank 1's (PROBE_RESULTS.md, Battle Shout).
 function BuffBot.SelfRole()
-    return SignatureRole(BuffBot.playerclass, IsPlayerSpell) or TalentRole(BuffBot.playerclass)
+    local own = BuffBot.OwnTalents()
+    local has = function(id) return (own and own[id]) or IsPlayerSpell(id) end
+    return SignatureRole(BuffBot.playerclass, has) or TalentRole(BuffBot.playerclass)
 end
 
 -- The group's roles that pick blessings; damage dealers fall through
@@ -281,6 +287,22 @@ local function TalentsIn(config)
     end
     if #list == 0 then return nil end
     return talents, list
+end
+
+-- The player's talents from their talent tree, as a set, read once until
+-- their spells change (BuffBot.ForgetOwnTalents); nil when unreadable
+local ownTalents, ownTalentsRead = nil, false
+function BuffBot.OwnTalents()
+    if not ownTalentsRead then
+        ownTalents = TalentsIn(C_ClassTalents and C_ClassTalents.GetActiveConfigID())
+        ownTalentsRead = true
+    end
+    return ownTalents
+end
+
+-- Talents learned, reset or swapped: read them again when next asked
+function BuffBot.ForgetOwnTalents()
+    ownTalentsRead = false
 end
 
 -- The inspected member's talents, as TalentsIn
@@ -548,7 +570,9 @@ function BuffBot.TalentsReport()
     local class = BuffBot.playerclass
     print("BuffBot talents (" .. class .. "), checked in order, first taken wins:")
     if not SIGNATURES[class] then print("  no signature talents for this class") end
-    for _, line in ipairs(SignatureLines(class, IsPlayerSpell)) do print(line) end
+    local tree = BuffBot.OwnTalents()
+    local has = function(id) return (tree and tree[id]) or IsPlayerSpell(id) end
+    for _, line in ipairs(SignatureLines(class, has)) do print(line) end
     local role, source = BuffBot.RoleOf("player")
     print("Your role: " .. (role or "none") .. " (" .. source .. ")"
         .. (BuffBot.SelfRole() and "" or "; no signature taken, so nothing is announced"))

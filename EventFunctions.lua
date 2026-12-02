@@ -63,6 +63,7 @@ end
 
 -- Also fires on learning, resetting or swapping talents
 function events:SPELLS_CHANGED()
+    BuffBot.ForgetOwnTalents()
     BuffBot.UpdateClassBuffList()
     BuffBot.TalentsChanged()
     BuffBot.CheckForLearnedTrackers()
