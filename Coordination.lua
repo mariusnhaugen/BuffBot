@@ -175,9 +175,13 @@ local function SetSlot(slot)
     SendState()
 end
 
+-- Inspects wait too, for the roles the other Paladins have seen
 local function HoldBlessings()
     holdUntil = GetTime() + SETTLE
-    C_Timer.After(SETTLE, BuffBot.CheckPlayerBuffs)
+    C_Timer.After(SETTLE, function()
+        BuffBot.StartInspecting()
+        BuffBot.CheckPlayerBuffs()
+    end)
 end
 
 -- Ends the player's own hello. Hellos that came in meanwhile get the state
@@ -267,6 +271,16 @@ local function HeldByOther(slot, sender)
     return false
 end
 
+-- Whether the player answers a hello with the roles seen: the first by name
+-- of the Paladins the newcomer can hear from
+local function FirstToAnswer(sender)
+    local me = Me()
+    for name in pairs(peers) do
+        if name ~= sender and name < me then return false end
+    end
+    return true
+end
+
 -- Frees a Paladin's slot as if they'd left the raid
 local function Drop(name)
     local oldSlot = peers[name]
@@ -277,6 +291,7 @@ end
 
 -- BB!:v1:- is a goodbye from a Paladin who stopped buffing the group
 function BuffBot.OnAddonMessage(text, sender, retried)
+    if not retried and BuffBot.OnRoleMessage(text, sender) then return end
     if not active or sender == Me() then return end
     if not RaidUnit(sender) then
         -- The roster may not show a Paladin who has just joined yet
@@ -306,6 +321,10 @@ function BuffBot.OnAddonMessage(text, sender, retried)
             end
         end)
         HoldBlessings()
+        -- The roles seen so far, from one Paladin only: the first by name
+        if FirstToAnswer(sender) then
+            C_Timer.After(math.random() * ANSWER_DELAY, BuffBot.SendSeenRoles)
+        end
     else
         peers[sender] = slot
     end
@@ -352,9 +371,13 @@ function BuffBot.MySlot()
 end
 
 -- Logging in starts without a slot: going offline already gave it up. A
--- /reload keeps the saved one.
+-- /reload keeps the saved one. Roles set with /bb role last until logging out,
+-- so a fix for one raid doesn't outlive it.
 function BuffBot.EnteredWorld(isInitialLogin)
-    if isInitialLogin then BuffBot.charConfig.SLOT = nil end
+    if isInitialLogin then
+        BuffBot.charConfig.SLOT = nil
+        BuffBot.config.ROLES = {}
+    end
 end
 
 -- The slots the other BuffBot Paladins in the raid hold

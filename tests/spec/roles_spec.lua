@@ -278,10 +278,13 @@ describe("roles", function()
     end)
 
     describe("Inspect", function()
-        -- A lone BuffBot Paladin in a raid, so blessings depend on role
+        -- A lone BuffBot Paladin in a raid, so blessings depend on role. Its
+        -- hello has settled: inspects wait for the answers, which can carry
+        -- roles other Paladins have seen.
         local function raidOf(members, opts)
             local h = paladin(opts)
             h:joinRaid(members)
+            h:settle()
             return h
         end
 

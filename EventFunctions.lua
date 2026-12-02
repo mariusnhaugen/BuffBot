@@ -1,7 +1,7 @@
 local addonName, BuffBot = ...
 local events = CreateFrame("Frame")
 
--- The prefix for messages between BuffBot Paladins (docs/plan/SPEC.md)
+-- The prefix for messages between BuffBot clients (docs/plan/SPEC.md)
 BuffBot.MESSAGE_PREFIX = "BuffBot"
 
 -- Members' auras change in bursts, so their events share one re-check
@@ -61,8 +61,10 @@ function events:GROUP_LEFT()
     BuffBot.UpdateClassBuffList()
 end
 
+-- Also fires on learning, resetting or swapping talents
 function events:SPELLS_CHANGED()
     BuffBot.UpdateClassBuffList()
+    BuffBot.TalentsChanged()
     BuffBot.CheckForLearnedTrackers()
 end
 
@@ -121,6 +123,7 @@ end
 
 function events:PLAYER_REGEN_ENABLED()
     BuffBot.ResendUnsent()
+    BuffBot.ResendRoles()
     BuffBot.StartInspecting()
     BuffBot.CheckPlayerBuffs()
     BuffBot.ResumeTrackingAfterCombat()

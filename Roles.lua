@@ -68,8 +68,9 @@ local function TalentRole(class)
 end
 
 -- Talents only one role takes, by class, checked in order: the first a
--- member has taken decides their role. The player reads their own; a Paladin
--- reads other members' by Inspect. IsPlayerSpell sees talents on Forever (PROBE_RESULTS.md,
+-- member has taken decides their role. The player reads their own and
+-- announces it to the group (RoleSharing.lua); a Paladin reads other members'
+-- by Inspect. IsPlayerSpell sees talents on Forever (PROBE_RESULTS.md,
 -- Righteous Fury talent), and every rank answers to rank 1's ID. The IDs are
 -- still to check in game (TESTING.md "Signature talents"). Forever's own
 -- talents (Eclipse, Shifting Power, Primal Bite, Elemental Alacrity, Mental
@@ -108,6 +109,11 @@ local SIGNATURES = {
     },
 }
 
+-- Whether the player's class announces a role
+function BuffBot.HasSignatures()
+    return SIGNATURES[BuffBot.playerclass] ~= nil
+end
+
 -- A class's role from the first signature talent that has(id) says was
 -- taken, or nil
 local function SignatureRole(class, has)
@@ -144,10 +150,74 @@ end
 
 BuffBot.GroupRole = GroupRole
 
--- Roles seen from talent auras or Inspect, by GUID, for the session:
--- { role, source }. An aura can drop (a Feral leaving cat form), but the
--- talent behind it stays.
+-- Roles seen from talent auras or Inspect, by GUID: { role, source, at,
+-- shared }. An aura can drop (a Feral leaving cat form), but the talent behind
+-- it stays. Shared ones came from another BuffBot Paladin. They expire after
+-- SEEN_FOR, so a member who swapped spec is looked at again.
 local roleByGUID = {}
+local SEEN_FOR = 1800
+
+-- Roles members announced for themselves, by GUID (RoleSharing.lua)
+local announcedByGUID = {}
+
+local function See(guid, role, source, shared)
+    roleByGUID[guid] = { role = role, source = source, at = GetTime(), shared = shared }
+end
+
+-- A member's seen role, or nil once it has expired. An expired member goes
+-- back in the Inspect queue, started once the current step is done.
+local function Seen(guid)
+    local seen = roleByGUID[guid]
+    if seen and GetTime() - seen.at >= SEEN_FOR then
+        roleByGUID[guid] = nil
+        seen = nil
+        C_Timer.After(0, function() BuffBot.ResetInspectTries(guid) end)
+    end
+    return seen
+end
+
+-- A role another BuffBot Paladin saw age seconds ago, kept as if the player
+-- had seen it then. A newer one already kept stands, and so does nothing that
+-- has already expired.
+function BuffBot.StoreSeenRole(guid, role, source, age)
+    if not BuffBot.RoleLists[role] or age >= SEEN_FOR then return end
+    local at = GetTime() - age
+    local kept = roleByGUID[guid]
+    if kept and kept.at > at then return end
+    roleByGUID[guid] = { role = role, source = source, at = at, shared = true }
+end
+
+-- The roles seen and not expired, own and shared: { guid, role, source, age }
+function BuffBot.SeenRoles()
+    local list = {}
+    for guid in pairs(roleByGUID) do
+        local seen = Seen(guid)
+        if seen then
+            table.insert(list, { guid = guid, role = seen.role, source = seen.source, age = GetTime() - seen.at })
+        end
+    end
+    table.sort(list, function(a, b) return a.guid < b.guid end)
+    return list
+end
+
+-- A member's announced role; nil clears it
+function BuffBot.SetAnnouncedRole(guid, role)
+    announcedByGUID[guid] = role
+end
+
+-- A unit's announced role, or nil
+function BuffBot.AnnouncedRole(unit)
+    local guid = UnitGUID(unit)
+    return guid and announcedByGUID[guid]
+end
+
+-- Forgets announced roles of members no longer in the group (all of them
+-- outside a group)
+function BuffBot.ForgetAnnouncedRoles(present)
+    for guid in pairs(announcedByGUID) do
+        if not present[guid] then announcedByGUID[guid] = nil end
+    end
+end
 
 -- Auras only a Druid's talents give: Moonkin for Balance, Leader of the Pack
 -- for Feral. The auras also go on the Druid's party, so a Druid only counts
@@ -165,7 +235,8 @@ local function AuraRole(unit, guid)
     for _, talentAura in ipairs(TALENT_AURAS) do
         local aura = C_UnitAuras.GetAuraDataBySpellName(unit, BuffBot.SpellName(talentAura.name))
         if aura and (not talentAura.own or (aura.sourceUnit and UnitIsUnit(aura.sourceUnit, unit))) then
-            roleByGUID[guid] = { role = talentAura.role, source = "aura" }
+            See(guid, talentAura.role, "aura")
+            BuffBot.ShareSeenRole(guid, talentAura.role, "aura")
             BuffBot.debug("role: " .. BuffBot.NameOf(unit) .. " is " .. talentAura.role .. " (" .. talentAura.name .. ")")
             return talentAura.role
         end
@@ -232,6 +303,8 @@ local function MayInspect()
         return false
     end
     if BuffBot.Coordinating() and BuffBot.MySlot() == "K" then return false end
+    -- A hello's answers bring the roles the other Paladins have seen
+    if BuffBot.BlessingsOnHold() then return false end
     return not (InspectFrame and InspectFrame:IsShown())
 end
 
@@ -303,7 +376,8 @@ function BuffBot.InspectReady(guid)
     if talents then
         local role = SignatureRole(select(2, UnitClass(unit)), function(id) return talents[id] end)
         if role then
-            roleByGUID[guid] = { role = role, source = "inspect" }
+            See(guid, role, "inspect")
+            BuffBot.ShareSeenRole(guid, role, "inspect")
         else
             -- Their talents were read and place them nowhere: asking again
             -- won't change that, so the class default stands
@@ -313,6 +387,13 @@ function BuffBot.InspectReady(guid)
     end
     StopInspect()
     BuffBot.CheckPlayerBuffs()
+end
+
+-- A member whose seen role expired gets their tries back, and the queue
+-- starts again
+function BuffBot.ResetInspectTries(guid)
+    tries[guid] = nil
+    BuffBot.StartInspecting()
 end
 
 -- How many members are waiting to be inspected
@@ -338,14 +419,17 @@ function BuffBot.UpdateRoles()
 end
 
 -- A unit's role and where it came from: the manual list, then the main-tank
--- mark and the group's role, then, for the player, their own talents, then
--- talent auras or Inspect, then the class default
+-- mark and the group's role, then the role the member announced (or, for the
+-- player, their own talents), then talent auras or Inspect (the player's own
+-- or another Paladin's, "shared"), then the class default
 function BuffBot.RoleOf(unit)
     local manual = BuffBot.config.ROLES and BuffBot.config.ROLES[GetUnitName(unit, true) or ""]
     if manual then return manual, "manual" end
     if GetPartyAssignment("MAINTANK", unit) then return "tank", "mark" end
     local groupRole = GroupRole(unit)
     if groupRole then return groupRole, "group" end
+    local announced = BuffBot.AnnouncedRole(unit)
+    if announced then return announced, "announced" end
     -- The player knows their own talents better than anyone who saw them
     local isPlayer = UnitIsUnit(unit, "player")
     if isPlayer then
@@ -354,8 +438,8 @@ function BuffBot.RoleOf(unit)
     end
     if IsInRaid() and not isPlayer then
         local guid = UnitGUID(unit)
-        local seen = guid and roleByGUID[guid]
-        if seen then return seen.role, seen.source end
+        local seen = guid and Seen(guid)
+        if seen then return seen.role, seen.shared and "shared" or seen.source end
         local auraRole = guid and AuraRole(unit, guid)
         if auraRole then return auraRole, "aura" end
     end
@@ -385,7 +469,7 @@ local function RaidNames()
     return names
 end
 
-local USAGE = "BuffBot: /bb role <name> <tank|melee|ranged|caster|healer> sets a raid member's role; /bb role <name> clears it."
+local USAGE = "BuffBot: /bb role <name> <tank|melee|ranged|caster|healer> sets a raid member's role until you log out; /bb role <name> clears it."
 
 -- /bb role <name> [role]. Names are matched against the raid; clearing also
 -- matches names saved earlier.

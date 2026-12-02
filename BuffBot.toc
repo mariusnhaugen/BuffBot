@@ -13,6 +13,7 @@ HelperFunctions.lua
 EventFunctions.lua
 Roles.lua
 Coordination.lua
+RoleSharing.lua
 ClassBuffList.lua
 Lists.lua
 Interface.lua

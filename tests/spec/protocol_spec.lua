@@ -47,10 +47,10 @@ describe("coordination messages", function()
             assert.same({}, h:sent())
         end)
 
-        it("sends nothing in a party", function()
+        it("sends no hello in a party, only the role request", function()
             local h = paladin()
             h:joinParty({ { class = "PALADIN", name = "Ann Peer" } })
-            assert.same({}, h:sent())
+            assert.same({ "BR?:v1" }, h:sent())
         end)
 
         it("takes a slot once the answers are in", function()

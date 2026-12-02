@@ -38,6 +38,7 @@ end
 
 function BuffBot.UpdateClassBuffList()
     BuffBot.UpdateCoordination()
+    BuffBot.UpdateRoleSharing()
     BuffBot.UpdateRoles()
     BuffBot.FilterInitialList()
     BuffBot.CheckPlayerBuffs()
@@ -494,7 +495,7 @@ local function PartyRoles()
     for i = 1, GetNumSubgroupMembers() do table.insert(units, "party" .. i) end
     for _, unit in ipairs(units) do
         local role, source = BuffBot.RoleOf(unit)
-        if role and (source == "group" or source == "manual") then
+        if role and (source == "group" or source == "manual" or source == "announced") then
             table.insert(roles, BuffBot.NameOf(unit) .. " " .. role .. " (" .. source .. ")")
         end
     end
