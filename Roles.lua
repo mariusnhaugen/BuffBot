@@ -80,7 +80,9 @@ local SIGNATURES = {
         { role = "caster", ids = { 408248 } },  -- Eclipse
         -- Primal Bite first: pure bears are rare, so most tanking Druids
         -- also have Shifting Power, and Primal Bite is what tells them apart
-        { role = "tank", ids = { 407995 } },    -- Primal Bite, the bear's medal talent
+        -- Primal Bite has an ID per rank: 407995 rank 1, 1238070 rank 3 (seen
+        -- in game 2026-12-02); rank 2's is still unknown
+        { role = "tank", ids = { 407995, 1238070 } }, -- Primal Bite, the bear's medal talent
         { role = "melee", ids = { 1322605 } },  -- Shifting Power, the cat's
         { role = "healer", ids = { 18562 } },   -- Swiftmend
     },
