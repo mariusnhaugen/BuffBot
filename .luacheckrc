@@ -40,6 +40,7 @@ read_globals = {
     "GetBindingName",
     "GetBindingText",
     "GetCurrentBindingSet",
+    "C_ClassTalents",
     "C_Traits",
     "Constants",
     "GetInventoryItemID",

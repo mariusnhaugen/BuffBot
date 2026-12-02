@@ -312,6 +312,14 @@ describe("shared roles", function()
             assert.is_true(h:printed("Primal Bite 407995 no"))
             assert.is_true(h:printed("Your role: melee (talents)"))
             assert.is_true(h:printed("Target another player and run this again"))
+            assert.is_true(h:printed("Your talents: couldn't be read"))
+        end)
+
+        it("/bb debug talents lists every talent taken with its ID", function()
+            local h = client("DRUID", { "Shifting Power" })
+            h.state.ownTalents = { "Shifting Power", "Thorns" }
+            h:slash("debug talents")
+            assert.is_true(h:printed("Your talents: Shifting Power 1322605 (rank 1), Thorns 467 (rank 1) not seen by IsPlayerSpell"))
         end)
 
         it("/bb debug talents says when nothing is announced", function()

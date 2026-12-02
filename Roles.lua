@@ -255,15 +255,14 @@ local INSPECT_TRIES = 3 -- inspects per member before giving up for the session
 -- (TESTING.md "Talents through C_Traits")
 local INSPECT_CONFIG = -1
 
--- The spell IDs of the inspected member's talents, as a set, or nil when
--- they can't be read (no C_Traits, or the config isn't filled in yet)
-local function InspectedTalents()
-    if not C_Traits then return nil end
-    local config = Constants and Constants.TraitConsts and Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID
-        or INSPECT_CONFIG
+-- The spell IDs of the talents taken in a trait config, as a set, and as a
+-- list of { id, rank }; nil when they can't be read (no C_Traits, or the
+-- config isn't filled in yet)
+local function TalentsIn(config)
+    if not C_Traits or not config then return nil end
     local info = C_Traits.GetConfigInfo(config)
     if not info or not info.treeIDs then return nil end
-    local talents, any = {}, false
+    local talents, list = {}, {}
     for _, tree in ipairs(info.treeIDs) do
         for _, node in ipairs(C_Traits.GetTreeNodes(tree) or {}) do
             local nodeInfo = C_Traits.GetNodeInfo(config, node)
@@ -273,12 +272,19 @@ local function InspectedTalents()
                 local definition = entryInfo and C_Traits.GetDefinitionInfo(entryInfo.definitionID)
                 if definition and definition.spellID then
                     talents[definition.spellID] = true
-                    any = true
+                    table.insert(list, { id = definition.spellID, rank = nodeInfo.currentRank })
                 end
             end
         end
     end
-    return any and talents or nil
+    if #list == 0 then return nil end
+    return talents, list
+end
+
+-- The inspected member's talents, as TalentsIn
+local function InspectedTalents()
+    return TalentsIn(Constants and Constants.TraitConsts and Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID
+        or INSPECT_CONFIG)
 end
 
 local HYBRIDS = { DRUID = true, SHAMAN = true, PALADIN = true }
@@ -544,6 +550,20 @@ function BuffBot.TalentsReport()
     local role, source = BuffBot.RoleOf("player")
     print("Your role: " .. (role or "none") .. " (" .. source .. ")"
         .. (BuffBot.SelfRole() and "" or "; no signature taken, so nothing is announced"))
+    -- Every talent taken, with the ID the talent tree gives it, to check the
+    -- table's IDs against
+    local _, own = TalentsIn(C_ClassTalents and C_ClassTalents.GetActiveConfigID())
+    if own then
+        local names = {}
+        for _, talent in ipairs(own) do
+            table.insert(names, TalentName(talent.id) .. " " .. talent.id .. " (rank " .. talent.rank .. ")"
+                .. (IsPlayerSpell(talent.id) and "" or " not seen by IsPlayerSpell"))
+        end
+        table.sort(names)
+        print("Your talents: " .. table.concat(names, ", "))
+    else
+        print("Your talents: couldn't be read from your talent tree")
+    end
 
     if not UnitExists("target") or not UnitIsPlayer("target") or UnitIsUnit("target", "player") then
         print("Target another player and run this again to read their talents.")
