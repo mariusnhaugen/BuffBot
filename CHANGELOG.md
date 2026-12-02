@@ -1,5 +1,13 @@
 # BuffBot
 
+## 2.8.0 (unreleased draft)
+
+- Roles from talents: BuffBot now works out your role from talents only that role takes (e.g. Eclipse for Balance, Primal Bite for bears, Stormstrike for Enhancement, Oath of Light for Holy), since Forever doesn't report talent trees.
+- Shared roles: Druids, Shamans, Paladins and Warriors running BuffBot tell the group their role, in raids and parties, so Paladins bless them right without inspecting. A Feral or Enhancement BuffBot user in a party now gets Might instead of Wisdom.
+- Paladins: inspecting works again on Forever, and BuffBot Paladins share what they find, so they agree on everyone's role and only one of them inspects each player. No more hybrids skipped because two Paladins disagreed on their role.
+- Roles found by inspecting are checked again after 30 minutes, to catch a spec swap.
+- `/bb role` overrides now last until you log out, so a fix for one raid doesn't stick around.
+
 ## 2.7.3
 
 - Arcane Censer: new option to use the Censer when Magical Awareness is missing or has under 5 minutes left. Off by default.
