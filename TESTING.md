@@ -93,6 +93,39 @@ Two helpers first, each one line (the chat box takes 255 characters):
 
 Result: inspected talents can be read through `C_Traits` with config -1, from one tree per class, so a role has to come from which talents are taken (Stormstrike, Leader of the Pack, ...), not from points per tree or the spec. `SPEC_ROLES` and `TalentRole` in `Roles.lua` can't work on Forever.
 
+### Signature talents (2.8, Druid, Shaman, Paladin, Warrior)
+
+A hybrid's own role comes from talents only one role takes (`SIGNATURES` in `Roles.lua`), checked with `IsPlayerSpell`. The IDs are Classic's, apart from Eclipse, Primal Bite and Shifting Power (warcraft.wiki.gg, Forever 1.60.1). On a character with the talent, and on one without, run the line for the class; each should be `true` only for talents taken:
+
+- Druid: `/dump IsPlayerSpell(408248), IsPlayerSpell(407995), IsPlayerSpell(1322605), IsPlayerSpell(18562)` (Eclipse, Primal Bite, Shifting Power, Swiftmend). A Druid can take both Primal Bite and Shifting Power (2026-12-02), and then reads as tank
+- Shaman: `/dump IsPlayerSpell(16166), IsPlayerSpell(17364), IsPlayerSpell(16194), IsPlayerSpell(16188), IsPlayerSpell(16578), IsPlayerSpell(415140)` (Lightning Mastery, Stormstrike, Tidal Mastery, Nature's Swiftness, Elemental Alacrity, Mental Dexterity). Lightning Mastery reuses Classic Elemental Mastery's ID
+- Paladin: `/dump IsPlayerSpell(1328548), IsPlayerSpell(20925), IsPlayerSpell(20150), IsPlayerSpell(20148), IsPlayerSpell(20066), IsPlayerSpell(20375)` (Oath of Light, Holy Shield, Shield Specialization as Forever's 20150 and Classic's 20148, Repentance, Seal of Command). Only one Shield Specialization ID should be `true`; drop the other from `SIGNATURES`
+- Warrior: `/dump IsPlayerSpell(23922)` (Shield Slam)
+
+A `false` with the talent taken: find the ID with `/run BBL(C_ClassTalents.GetActiveConfigID())` (helpers under "Talents through C_Traits") and `/dump C_Spell.GetSpellInfo("<name>")`. Then in a group, `/bb debug` should show `BR:v1:<role>` going out on joining and after a dual spec swap.
+
+Result:
+
+### Signature talents by Inspect (2.8)
+
+Paladins read other members' talents from config -1 after Inspect (`InspectedTalents` in `Roles.lua`) and match the spell IDs against the same list. Does a talent's definition carry the IDs in `SIGNATURES`? Target a hybrid in the group, `/run NotifyInspect("target")`, wait a second, then:
+
+`/run local T=C_Traits for _,t in ipairs(T.GetConfigInfo(-1).treeIDs) do for _,n in ipairs(T.GetTreeNodes(t)) do local i=T.GetNodeInfo(-1,n) local e=i.activeEntry if e and i.currentRank>0 then local s=T.GetDefinitionInfo(T.GetEntryInfo(-1,e.entryID).definitionID).spellID print(s, s and C_Spell.GetSpellName(s)) end end end`
+
+Their signature talents should print with the IDs in the table (e.g. `1322605 Shifting Power`). A multi-rank talent should print one ID whatever its rank. Then in a raid, `/bb debug` should show `role: <name> is <role> (Inspect)`.
+
+Result:
+
+### Another member's spec swap (TODO 32)
+
+BuffBot users announce their own swap. For members without BuffBot, is there anything to see? With another character in the group swapping dual spec, out of combat:
+
+`/run local f=CreateFrame("Frame") f:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED") f:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED") f:SetScript("OnEvent",function(_,e,u,_,s) if u~="player" then print(e,u,s) end end)`
+
+Does `PLAYER_SPECIALIZATION_CHANGED` fire with their unit, and does `UNIT_SPELLCAST_SUCCEEDED` show the swap's spell ID for their unit? If either does, a swap can drop their seen role and inspect them again, instead of waiting out the 30 minutes.
+
+Result:
+
 ### Inspect at any range (TODO 50)
 
 On retail, group members can be inspected from anywhere. Inspect only runs for Paladins in a raid today; working at any range would let it run in parties too.
