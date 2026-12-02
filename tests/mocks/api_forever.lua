@@ -202,4 +202,42 @@ return function(state, env)
             end
         end,
     }
+
+    -- Talents through C_Traits, for Inspect only: config -1 holds the
+    -- inspected member's talents (member.learned, by English name) once
+    -- NotifyInspect has gone out, one node per talent on one tree, as in the
+    -- probe. Definition and entry IDs are the node's index.
+    local function inspectedTalents(config)
+        if config ~= -1 or not state.inspecting then return nil end
+        local m = state.inspected
+        return m and m.learned or {}
+    end
+    env.Constants = { TraitConsts = { INSPECT_TRAIT_CONFIG_ID = -1 } }
+    env.C_Traits = {
+        GetConfigInfo = function(config)
+            if not inspectedTalents(config) then return nil end
+            return { treeIDs = { 1091 } }
+        end,
+        GetTreeNodes = function(tree)
+            local talents = inspectedTalents(-1)
+            if tree ~= 1091 or not talents then return {} end
+            local nodes = {}
+            for i = 1, #talents do table.insert(nodes, i) end
+            return nodes
+        end,
+        GetNodeInfo = function(config, node)
+            local talents = inspectedTalents(config)
+            if not talents or not talents[node] then return nil end
+            return { activeEntry = { entryID = node }, currentRank = 1 }
+        end,
+        GetEntryInfo = function(config, entry)
+            if not inspectedTalents(config) then return nil end
+            return { definitionID = entry }
+        end,
+        GetDefinitionInfo = function(definition)
+            local talents = inspectedTalents(-1)
+            local name = talents and talents[definition]
+            return name and { spellID = Spells.idOf(name) }
+        end,
+    }
 end

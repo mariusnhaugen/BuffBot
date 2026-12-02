@@ -290,7 +290,7 @@ describe("roles", function()
         end
 
         it("reads an unknown hybrid's talents", function()
-            local h = raidOf({ { class = "DRUID", talents = { 0, 31, 20 } } })
+            local h = raidOf({ { class = "DRUID", learned = { "Shifting Power" } } })
             assert.same({}, h.state.inspects)
             h.state:advance(1.5)
             assert.same({ "raid2" }, h.state.inspects)
@@ -299,24 +299,34 @@ describe("roles", function()
             assert.is_nil(h.state.inspecting)
         end)
 
-        it("keeps the class default on a client without the talent API", function()
-            local h = raidOf({ { class = "DRUID", talents = { 0, 31, 20 } } })
-            h.env.GetTalentTabInfo = nil
+        it("keeps the class default on a client without C_Traits, and tries again", function()
+            local h = raidOf({ { class = "DRUID", learned = { "Shifting Power" } } })
+            h.env.C_Traits = nil
             h.state:advance(1.5)
             ready(h, "raid2")
             assert.same({ "healer", "class" }, { h.ns.RoleOf("raid2") })
+            assert.equal(1, h.ns.InspectsWaiting())
         end)
 
-        it("takes the specialization where the client has one", function()
-            local h = raidOf({ { class = "DRUID", talents = { 0, 31, 20 } } })
-            h.env.GetInspectSpecialization = function() return 104 end
+        it("matches the signature talents in order, as for the player", function()
+            local h = raidOf({ { class = "DRUID", learned = { "Shifting Power", "Primal Bite" } } })
             h.state:advance(1.5)
             ready(h, "raid2")
             assert.same({ "tank", "inspect" }, { h.ns.RoleOf("raid2") })
         end)
 
+        it("gives up on a member whose talents match nothing", function()
+            local h = raidOf({ { class = "DRUID", learned = { "Thorns" } } })
+            h.state:advance(1.5)
+            ready(h, "raid2")
+            assert.same({ "healer", "class" }, { h.ns.RoleOf("raid2") })
+            assert.equal(0, h.ns.InspectsWaiting())
+            h.state:advance(10)
+            assert.same({ "raid2" }, h.state.inspects)
+        end)
+
         it("inspects one member at a time", function()
-            local h = raidOf({ { class = "SHAMAN", talents = { 0, 31, 0 } }, { class = "PALADIN", talents = { 0, 0, 31 } } })
+            local h = raidOf({ { class = "SHAMAN", learned = { "Stormstrike" } }, { class = "PALADIN", learned = { "Seal of Command" } } })
             h.state:advance(1.5)
             assert.same({ "raid2" }, h.state.inspects)
             h.state:advance(1.5)
@@ -338,7 +348,7 @@ describe("roles", function()
         end)
 
         it("ignores answers to other inspects", function()
-            local h = raidOf({ { class = "DRUID", talents = { 0, 31, 0 } }, { class = "DRUID", talents = { 31, 0, 0 } } })
+            local h = raidOf({ { class = "DRUID", learned = { "Shifting Power" } }, { class = "DRUID", learned = { "Eclipse" } } })
             h.state:advance(1.5)
             ready(h, "raid3")
             assert.same({ "healer", "class" }, { h.ns.RoleOf("raid3") })
@@ -352,7 +362,7 @@ describe("roles", function()
         end)
 
         it("inspects Warriors only when nobody is marked main tank", function()
-            local h = raidOf({ { class = "WARRIOR", talents = { 0, 0, 31 } } })
+            local h = raidOf({ { class = "WARRIOR", learned = { "Shield Slam" } } })
             h.state:advance(1.5)
             assert.same({ "raid2" }, h.state.inspects)
             ready(h, "raid2")
@@ -403,16 +413,16 @@ describe("roles", function()
         end)
 
         it("forgets results when the member leaves", function()
-            local h = raidOf({ { class = "DRUID", talents = { 0, 31, 0 } } })
+            local h = raidOf({ { class = "DRUID", learned = { "Shifting Power" } } })
             h.state:advance(1.5)
             ready(h, "raid2")
             h:joinRaid({})
-            h:joinRaid({ { class = "DRUID", talents = { 0, 31, 0 } } })
+            h:joinRaid({ { class = "DRUID", learned = { "Shifting Power" } } })
             assert.same({ "healer", "class" }, { h.ns.RoleOf("raid2") })
         end)
 
         it("drops an inspect cut short by combat, and inspects again after", function()
-            local h = raidOf({ { class = "DRUID", talents = { 0, 31, 0 } } })
+            local h = raidOf({ { class = "DRUID", learned = { "Shifting Power" } } })
             h.state:advance(1.5)
             h:enterCombat()
             h.state:advance(1.5)
@@ -427,8 +437,8 @@ describe("roles", function()
         end)
 
         it("reads the answer for the member inspected, even after the roster moves them", function()
-            local cat = { class = "DRUID", name = "Cat", talents = { 0, 31, 0 } }
-            local shield = { class = "PALADIN", name = "Shield", talents = { 0, 31, 0 } }
+            local cat = { class = "DRUID", name = "Cat", learned = { "Shifting Power" } }
+            local shield = { class = "PALADIN", name = "Shield", learned = { "Holy Shield" } }
             local h = raidOf({ cat })
             h.state:advance(1.5)
             assert.same({ "raid2" }, h.state.inspects)
@@ -441,6 +451,32 @@ describe("roles", function()
     end)
 
     describe("the player's own role", function()
+        local function own(class, known)
+            return { Addon.load({ class = class, known = known }).ns.RoleOf("player") }
+        end
+
+        it("comes from signature talents, first match first", function()
+            assert.same({ "caster", "talents" }, own("DRUID", { "Eclipse" }))
+            assert.same({ "tank", "talents" }, own("DRUID", { "Primal Bite", "Shifting Power" }))
+            assert.same({ "melee", "talents" }, own("DRUID", { "Shifting Power" }))
+            assert.same({ "melee", "talents" }, own("SHAMAN", { "Stormstrike" }))
+            assert.same({ "melee", "talents" }, own("SHAMAN", { "Mental Dexterity" }))
+            assert.same({ "caster", "talents" }, own("SHAMAN", { "Elemental Alacrity" }))
+            assert.same({ "melee", "talents" }, own("SHAMAN", { "Elemental Alacrity", "Stormstrike" }))
+            assert.same({ "healer", "talents" }, own("SHAMAN", { "Elemental Alacrity", "Tidal Mastery" }))
+            assert.same({ "caster", "talents" }, own("SHAMAN", { "Nature's Swiftness", "Lightning Mastery" }))
+            assert.same({ "healer", "talents" },
+                own("PALADIN", { "Shield Specialization", "Seal of Command", "Oath of Light" }))
+            assert.same({ "tank", "talents" }, own("PALADIN", { "Shield Specialization", "Seal of Command" }))
+            assert.same({ "healer", "talents" }, own("PALADIN", { "Oath of Light" }))
+            assert.same({ "tank", "talents" }, own("WARRIOR", { "Shield Slam" }))
+        end)
+
+        it("is the class default without a signature talent", function()
+            assert.same({ "healer", "class" }, own("DRUID", {}))
+            assert.same({ "healer", "class" }, own("SHAMAN", {}))
+        end)
+
         it("comes from the talent tree with the most points", function()
             local h = paladin()
             h.state.talents = { 5, 31, 15 }

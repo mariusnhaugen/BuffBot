@@ -45,27 +45,84 @@ local TalentTreeRoles = {
     WARRIOR = { "melee", "melee", "tank" },
 }
 
--- Points spent in one talent tree, the player's or, with inspect, the
--- inspected unit's. Classic Era returns them third; later clients return an
--- ID first and the points fifth.
-local function PointsIn(tab, inspect)
-    local _, _, third, _, fifth = GetTalentTabInfo(tab, inspect)
+-- Points the player spent in one talent tree. Classic Era returns them
+-- third; later clients return an ID first and the points fifth.
+local function PointsIn(tab)
+    local _, _, third, _, fifth = GetTalentTabInfo(tab)
     if type(third) == "number" then return third end
     return fifth or 0
 end
 
--- A class's role from the tree with the most points, or nil without talents.
--- Forever's client has no GetTalentTabInfo (2.6.10, /bb status in a party),
--- so there it's always nil and the class default stands.
-local function TalentRole(class, inspect)
+-- The player's role from the tree with the most points, or nil without
+-- talents. Forever's client has no GetTalentTabInfo (2.6.10, /bb status in a
+-- party), so there it's always nil.
+local function TalentRole(class)
     local trees = TalentTreeRoles[class]
     if not trees or not GetTalentTabInfo then return nil end
     local best, bestPoints = nil, 0
     for tab, role in ipairs(trees) do
-        local points = PointsIn(tab, inspect)
+        local points = PointsIn(tab)
         if points > bestPoints then best, bestPoints = role, points end
     end
     return best
+end
+
+-- Talents only one role takes, by class, checked in order: the first a
+-- member has taken decides their role. The player reads their own; a Paladin
+-- reads other members' by Inspect. IsPlayerSpell sees talents on Forever (PROBE_RESULTS.md,
+-- Righteous Fury talent), and every rank answers to rank 1's ID. The IDs are
+-- still to check in game (TESTING.md "Signature talents"). Forever's own
+-- talents (Eclipse, Shifting Power, Primal Bite, Elemental Alacrity, Mental
+-- Dexterity) are from warcraft.wiki.gg and Wowhead.
+local SIGNATURES = {
+    DRUID = {
+        { role = "caster", ids = { 408248 } },  -- Eclipse
+        -- Primal Bite first: pure bears are rare, so most tanking Druids
+        -- also have Shifting Power, and Primal Bite is what tells them apart
+        { role = "tank", ids = { 407995 } },    -- Primal Bite, the bear's medal talent
+        { role = "melee", ids = { 1322605 } },  -- Shifting Power, the cat's
+        { role = "healer", ids = { 18562 } },   -- Swiftmend
+    },
+    SHAMAN = {
+        -- Deep talents first, then shallower ones that place a Shaman while
+        -- leveling, which a deep build may have picked up from another tree
+        -- (Nature's Swiftness is common in Elemental PvP builds)
+        { role = "caster", ids = { 16166 } },        -- Lightning Mastery, the apex Elemental talent
+        { role = "melee", ids = { 17364 } },         -- Stormstrike
+        { role = "healer", ids = { 16194, 16188 } }, -- Tidal Mastery (Tier 4), Nature's Swiftness
+        { role = "caster", ids = { 16578 } },        -- Elemental Alacrity, Tier 2
+        { role = "melee", ids = { 415140 } },        -- Mental Dexterity, Tier 2
+    },
+    PALADIN = {
+        -- Oath of Light first: it's deep Holy, so it wins over the shallow
+        -- Protection and Retribution talents a healer may also have taken
+        { role = "healer", ids = { 1328548 } },          -- Oath of Light
+        -- Shield Specialization is Tier 3, so a tank is placed while leveling.
+        -- 20150 carries Forever's 2-rank talent on Wowhead; 20148 is Classic's
+        -- rank 1, kept until the probe says which one Forever uses.
+        { role = "tank", ids = { 20925, 20150, 20148 } }, -- Holy Shield, Shield Specialization
+        { role = "melee", ids = { 20066, 20375 } },      -- Repentance, Seal of Command
+    },
+    WARRIOR = {
+        { role = "tank", ids = { 23922 } },     -- Shield Slam
+    },
+}
+
+-- A class's role from the first signature talent that has(id) says was
+-- taken, or nil
+local function SignatureRole(class, has)
+    for _, signature in ipairs(SIGNATURES[class] or {}) do
+        for _, id in ipairs(signature.ids) do
+            if has(id) then return signature.role end
+        end
+    end
+end
+
+-- The player's own role from their signature talents, or from the talent tree
+-- with the most points on a client that has GetTalentTabInfo. nil when
+-- neither says.
+function BuffBot.SelfRole()
+    return SignatureRole(BuffBot.playerclass, IsPlayerSpell) or TalentRole(BuffBot.playerclass)
 end
 
 -- The group's roles that pick blessings; damage dealers fall through
@@ -123,13 +180,35 @@ local INSPECT_INTERVAL = 1.5 -- seconds between inspects
 local INSPECT_WAIT = 5 -- seconds to wait for INSPECT_READY before moving on
 local INSPECT_TRIES = 3 -- inspects per member before giving up for the session
 
--- Specializations by ID, where the client has them
-local SPEC_ROLES = {
-    [102] = "caster", [103] = "melee", [104] = "tank", [105] = "healer",      -- Druid
-    [262] = "caster", [263] = "melee", [264] = "healer",                      -- Shaman
-    [65] = "healer", [66] = "tank", [70] = "melee",                           -- Paladin
-    [71] = "melee", [72] = "melee", [73] = "tank",                            -- Warrior
-}
+-- The talent config Inspect fills in, read like the player's own
+-- (TESTING.md "Talents through C_Traits")
+local INSPECT_CONFIG = -1
+
+-- The spell IDs of the inspected member's talents, as a set, or nil when
+-- they can't be read (no C_Traits, or the config isn't filled in yet)
+local function InspectedTalents()
+    if not C_Traits then return nil end
+    local config = Constants and Constants.TraitConsts and Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID
+        or INSPECT_CONFIG
+    local info = C_Traits.GetConfigInfo(config)
+    if not info or not info.treeIDs then return nil end
+    local talents, any = {}, false
+    for _, tree in ipairs(info.treeIDs) do
+        for _, node in ipairs(C_Traits.GetTreeNodes(tree) or {}) do
+            local nodeInfo = C_Traits.GetNodeInfo(config, node)
+            local entry = nodeInfo and nodeInfo.activeEntry
+            if entry and (nodeInfo.currentRank or 0) > 0 then
+                local entryInfo = C_Traits.GetEntryInfo(config, entry.entryID)
+                local definition = entryInfo and C_Traits.GetDefinitionInfo(entryInfo.definitionID)
+                if definition and definition.spellID then
+                    talents[definition.spellID] = true
+                    any = true
+                end
+            end
+        end
+    end
+    return any and talents or nil
+end
 
 local HYBRIDS = { DRUID = true, SHAMAN = true, PALADIN = true }
 
@@ -220,10 +299,16 @@ end
 function BuffBot.InspectReady(guid)
     if not pending or guid ~= pending.guid then return end
     local unit = RaidUnitOf(guid)
-    if unit then
-        local role = SPEC_ROLES[GetInspectSpecialization and GetInspectSpecialization(unit) or 0]
-            or TalentRole(select(2, UnitClass(unit)), true)
-        if role then roleByGUID[guid] = { role = role, source = "inspect" } end
+    local talents = unit and InspectedTalents()
+    if talents then
+        local role = SignatureRole(select(2, UnitClass(unit)), function(id) return talents[id] end)
+        if role then
+            roleByGUID[guid] = { role = role, source = "inspect" }
+        else
+            -- Their talents were read and place them nowhere: asking again
+            -- won't change that, so the class default stands
+            tries[guid] = INSPECT_TRIES
+        end
         BuffBot.debug("role: " .. BuffBot.NameOf(unit) .. " is " .. (role or "unknown") .. " (Inspect)")
     end
     StopInspect()
@@ -253,24 +338,26 @@ function BuffBot.UpdateRoles()
 end
 
 -- A unit's role and where it came from: the manual list, then the main-tank
--- mark and the group's role, then talent auras or Inspect, then the player's
--- own talents, then the class default
+-- mark and the group's role, then, for the player, their own talents, then
+-- talent auras or Inspect, then the class default
 function BuffBot.RoleOf(unit)
     local manual = BuffBot.config.ROLES and BuffBot.config.ROLES[GetUnitName(unit, true) or ""]
     if manual then return manual, "manual" end
     if GetPartyAssignment("MAINTANK", unit) then return "tank", "mark" end
     local groupRole = GroupRole(unit)
     if groupRole then return groupRole, "group" end
-    if IsInRaid() then
+    -- The player knows their own talents better than anyone who saw them
+    local isPlayer = UnitIsUnit(unit, "player")
+    if isPlayer then
+        local role = BuffBot.SelfRole()
+        if role then return role, "talents" end
+    end
+    if IsInRaid() and not isPlayer then
         local guid = UnitGUID(unit)
         local seen = guid and roleByGUID[guid]
         if seen then return seen.role, seen.source end
         local auraRole = guid and AuraRole(unit, guid)
         if auraRole then return auraRole, "aura" end
-    end
-    if UnitIsUnit(unit, "player") then
-        local role = TalentRole(BuffBot.playerclass)
-        if role then return role, "talents" end
     end
     return BuffBot.ClassDefaultRole[select(2, UnitClass(unit))], "class"
 end

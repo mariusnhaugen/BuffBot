@@ -80,6 +80,22 @@ local byName = {
     ["Track Demons"] = 19878,
     ["Track Giants"] = 19882,
     ["Track Dragonkin"] = 19879,
+    -- Signature talents (Roles.lua)
+    ["Eclipse"] = 408248,
+    ["Primal Bite"] = 407995,
+    ["Shifting Power"] = 1322605,
+    ["Swiftmend"] = 18562,
+    ["Lightning Mastery"] = 16166,
+    ["Stormstrike"] = 17364,
+    ["Elemental Alacrity"] = 16578,
+    ["Mental Dexterity"] = 415140,
+    ["Tidal Mastery"] = 16194,
+    ["Nature's Swiftness"] = 16188,
+    ["Holy Shield"] = 20925,
+    ["Shield Specialization"] = 20150,
+    ["Repentance"] = 20066,
+    ["Seal of Command"] = 20375,
+    ["Shield Slam"] = 23922,
     -- Legacy perk, a trait rather than a spellbook spell
     ["Reagent Economy"] = 1225503,
 }

@@ -83,10 +83,10 @@ describe("Oath of Light", function()
         local h = holy({ known = { "Devotion Aura", "Blessing of Might", "Oath of Light", "Righteous Fury" } })
         h:listEntry("cast", "PALADIN", "Righteous Fury", true)
         h:give("Righteous Fury")
-        h.state.talents = { 0, 31, 0 }
-        assert.equal("tank", h.ns.RoleOf("player"))
+        h.state.combatRole = "TANK"
         h.state.instanceType = "party"
         h:joinParty({ { class = "MAGE" } })
+        assert.equal("tank", h.ns.RoleOf("player"))
         assert.equal("target,help,nodead", h:target())
     end)
 
