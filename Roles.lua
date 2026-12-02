@@ -505,3 +505,52 @@ function BuffBot.RoleCommand(args)
     end
     BuffBot.CheckPlayerBuffs()
 end
+
+--------------- DEBUG REPORT ----------------
+
+local function TalentName(id)
+    local info = C_Spell.GetSpellInfo(id)
+    return info and info.name or "?"
+end
+
+-- One line per signature entry: its role, then each talent with whether
+-- has(id) says it was taken
+local function SignatureLines(class, has)
+    local lines = {}
+    for i, signature in ipairs(SIGNATURES[class] or {}) do
+        local talents = {}
+        for _, id in ipairs(signature.ids) do
+            table.insert(talents, TalentName(id) .. " " .. id .. (has(id) and " TAKEN" or " no"))
+        end
+        table.insert(lines, "  " .. i .. ". " .. signature.role .. ": " .. table.concat(talents, ", "))
+    end
+    return lines
+end
+
+-- /bb debug talents: the player's signature talents and the role they give,
+-- and the same for the last member inspected, if their talents can be read
+function BuffBot.TalentsReport()
+    local class = BuffBot.playerclass
+    print("BuffBot talents (" .. class .. "), checked in order, first taken wins:")
+    if not SIGNATURES[class] then print("  no signature talents for this class") end
+    for _, line in ipairs(SignatureLines(class, IsPlayerSpell)) do print(line) end
+    local role, source = BuffBot.RoleOf("player")
+    print("Your role: " .. (role or "none") .. " (" .. source .. ")"
+        .. (BuffBot.SelfRole() and "" or "; no signature taken, so nothing is announced"))
+
+    local talents = InspectedTalents()
+    if not talents then
+        print("Inspect: no talents to read (inspect someone first: target them, /run NotifyInspect(\"target\"))")
+        return
+    end
+    local inspectedClass = UnitExists("target") and select(2, UnitClass("target"))
+    local count = 0
+    for _ in pairs(talents) do count = count + 1 end
+    print("Last Inspect: " .. count .. " talents read" .. (inspectedClass and (", matched as " .. inspectedClass
+        .. " (your target)") or ""))
+    if inspectedClass then
+        local has = function(id) return talents[id] end
+        for _, line in ipairs(SignatureLines(inspectedClass, has)) do print(line) end
+        print("Their role from talents: " .. (SignatureRole(inspectedClass, has) or "none"))
+    end
+end

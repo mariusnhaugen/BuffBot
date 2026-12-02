@@ -199,3 +199,37 @@ function BuffBot.ResendRoles()
     if announceUnsent then Announce(true) end
     if requestUnsent then Request() end
 end
+
+-- /bb debug messaging: where role messages go, what the player last
+-- announced, and what they've heard from the group
+function BuffBot.MessagingReport()
+    print("BuffBot messaging (prefix " .. BuffBot.MESSAGE_PREFIX .. "):")
+    local channel = not IsInGroup() and "none, not in a group" or BuffBot.InPvP() and "none, in PvP"
+        or IsInRaid() and "RAID" or "PARTY"
+    print("  Channel: " .. channel)
+    if not BuffBot.HasSignatures() then
+        print("  Your role: not announced, your class has no signature talents")
+    else
+        local role = BuffBot.SelfRole()
+        local sent = announced and ("sent " .. announced .. ", " .. math.floor(GetTime() - lastAnnounceAt) .. "s ago")
+            or "nothing sent"
+        print("  Your role: " .. (role or "none") .. " (" .. sent .. ")"
+            .. (announceUnsent and ", waiting to resend" or ""))
+    end
+    print("  Asks for roles: " .. (WantsRoles() and (IsInRaid() and "with the raid hello" or "BR? on joining a party")
+        or "no, only a Paladin buffing the group asks") .. (requestUnsent and ", waiting to resend" or ""))
+    print("  Blessing slots: " .. (BuffBot.SlotStatus() or "not sharing"))
+    local heard = {}
+    for _, unit in ipairs(GroupUnits()) do
+        local role = BuffBot.AnnouncedRole(unit)
+        if role then table.insert(heard, BuffBot.NameOf(unit) .. " " .. role) end
+    end
+    print("  Roles announced to you: " .. (#heard > 0 and table.concat(heard, ", ") or "none"))
+    local own, shared = 0, 0
+    for _, unit in ipairs(GroupUnits()) do
+        local _, source = BuffBot.RoleOf(unit)
+        if source == "shared" then shared = shared + 1 elseif source == "aura" or source == "inspect" then own = own + 1 end
+    end
+    print("  Roles seen: " .. own .. " by you, " .. shared .. " shared by other Paladins")
+    print("  /bb debug logs every message sent and received while it's on.")
+end

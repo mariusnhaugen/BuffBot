@@ -102,7 +102,7 @@ A hybrid's own role comes from talents only one role takes (`SIGNATURES` in `Rol
 - Paladin: `/dump IsPlayerSpell(1328548), IsPlayerSpell(20925), IsPlayerSpell(20150), IsPlayerSpell(20148), IsPlayerSpell(20066), IsPlayerSpell(20375)` (Oath of Light, Holy Shield, Shield Specialization as Forever's 20150 and Classic's 20148, Repentance, Seal of Command). Only one Shield Specialization ID should be `true`; drop the other from `SIGNATURES`
 - Warrior: `/dump IsPlayerSpell(23922)` (Shield Slam)
 
-A `false` with the talent taken: find the ID with `/run BBL(C_ClassTalents.GetActiveConfigID())` (helpers under "Talents through C_Traits") and `/dump C_Spell.GetSpellInfo("<name>")`. Then in a group, `/bb debug` should show `BR:v1:<role>` going out on joining and after a dual spec swap.
+Quicker: `/bb debug talents` prints every signature talent of your class with `TAKEN` or `no`, and the role it gives. A `false` with the talent taken: find the ID with `/run BBL(C_ClassTalents.GetActiveConfigID())` (helpers under "Talents through C_Traits") and `/dump C_Spell.GetSpellInfo("<name>")`. Then in a group, `/bb debug` should show `BR:v1:<role>` going out on joining and after a dual spec swap, and `/bb debug messaging` the channel, the role sent and the roles heard.
 
 Result:
 
@@ -112,7 +112,7 @@ Paladins read other members' talents from config -1 after Inspect (`InspectedTal
 
 `/run local T=C_Traits for _,t in ipairs(T.GetConfigInfo(-1).treeIDs) do for _,n in ipairs(T.GetTreeNodes(t)) do local i=T.GetNodeInfo(-1,n) local e=i.activeEntry if e and i.currentRank>0 then local s=T.GetDefinitionInfo(T.GetEntryInfo(-1,e.entryID).definitionID).spellID print(s, s and C_Spell.GetSpellName(s)) end end end`
 
-Their signature talents should print with the IDs in the table (e.g. `1322605 Shifting Power`). A multi-rank talent should print one ID whatever its rank. Then in a raid, `/bb debug` should show `role: <name> is <role> (Inspect)`.
+Their signature talents should print with the IDs in the table (e.g. `1322605 Shifting Power`). Or, with them still targeted, `/bb debug talents`: it lists their class's signature talents with `TAKEN` or `no`, and the role they give. A multi-rank talent should print one ID whatever its rank. Then in a raid, `/bb debug` should show `role: <name> is <role> (Inspect)`.
 
 Result:
 
