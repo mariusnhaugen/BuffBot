@@ -104,7 +104,7 @@ A hybrid's own role comes from talents only one role takes (`SIGNATURES` in `Rol
 
 Quicker: `/bb debug talents` prints every signature talent of your class with `TAKEN` or `no`, and the role it gives. A `false` with the talent taken: find the ID with `/run BBL(C_ClassTalents.GetActiveConfigID())` (helpers under "Talents through C_Traits") and `/dump C_Spell.GetSpellInfo("<name>")`. Then in a group, `/bb debug` should show `BR:v1:<role>` going out on joining and after a dual spec swap, and `/bb debug messaging` the channel, the role sent and the roles heard.
 
-Result (2026-12-04): Eclipse (Druid), Lightning Mastery and Elemental Alacrity (Elemental Shaman), Stormstrike and Mental Dexterity (Enhancement Shaman), Shield Slam (Protection Warrior), and Holy Shield and Shield Specialization 20150 (Protection Paladin) show TAKEN. Still unchecked: Swiftmend, Oath of Light, Repentance, Seal of Command.
+Result (2026-12-04): Oath of Light, Repentance and Seal of Command (Paladin), Eclipse (Druid), Lightning Mastery and Elemental Alacrity (Elemental Shaman), Stormstrike and Mental Dexterity (Enhancement Shaman), Shield Slam (Protection Warrior), and Holy Shield and Shield Specialization 20150 (Protection Paladin) show TAKEN. A 21/0/30 Shockadin with Oath of Light and Repentance read as healer, so Repentance now comes before Oath of Light. Still unchecked: Swiftmend.
 
 ### Signature talents by Inspect (2.8)
 

@@ -135,9 +135,10 @@ already up stays until due.
 → tank (also with Shifting Power: pure bears are rare), Shifting Power →
 melee, Swiftmend → healer; Shaman Lightning Mastery →
 caster, Stormstrike → melee, Tidal Mastery or Nature's Swiftness → healer,
-Elemental Alacrity → caster, Mental Dexterity → melee; Paladin Oath of Light → healer (first: deep Holy beats shallow talents
-from other trees), Holy Shield or Shield Specialization → tank, Repentance or
-Seal of Command → melee; Warrior
+Elemental Alacrity → caster, Mental Dexterity → melee; Paladin Repentance → melee (first: deep
+Retribution, so a Shockadin with Oath of Light is melee), Oath of Light →
+healer (deep Holy beats shallow talents from other trees), Holy Shield or
+Shield Specialization → tank, Seal of Command → melee; Warrior
 Shield Slam → tank. No match: nothing is announced, and the other signals or the class default
 decide.
 

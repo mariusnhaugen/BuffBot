@@ -97,13 +97,17 @@ local SIGNATURES = {
         { role = "melee", ids = { 415140 } },        -- Mental Dexterity, Tier 2
     },
     PALADIN = {
-        -- Oath of Light first: it's deep Holy, so it wins over the shallow
+        -- Repentance first: it's deep Retribution, so a Shockadin (21/0/30
+        -- with Oath of Light, seen 2026-12-04) is melee; one who wants Wisdom
+        -- can set it themselves
+        { role = "melee", ids = { 20066 } },             -- Repentance
+        -- Oath of Light next: it's deep Holy, so it wins over the shallow
         -- Protection and Retribution talents a healer may also have taken
         { role = "healer", ids = { 1328548 } },          -- Oath of Light
         -- Shield Specialization is Tier 3, so a tank is placed while leveling.
         -- Forever's tree gives it as 20150, not Classic's rank 1 ID 20148.
         { role = "tank", ids = { 20925, 20150 } }, -- Holy Shield, Shield Specialization
-        { role = "melee", ids = { 20066, 20375 } },      -- Repentance, Seal of Command
+        { role = "melee", ids = { 20375 } },             -- Seal of Command
     },
     WARRIOR = {
         { role = "tank", ids = { 23922 } },     -- Shield Slam

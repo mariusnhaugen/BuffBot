@@ -472,6 +472,7 @@ describe("roles", function()
                 own("PALADIN", { "Shield Specialization", "Seal of Command", "Oath of Light" }))
             assert.same({ "tank", "talents" }, own("PALADIN", { "Shield Specialization", "Seal of Command" }))
             assert.same({ "healer", "talents" }, own("PALADIN", { "Oath of Light" }))
+            assert.same({ "melee", "talents" }, own("PALADIN", { "Oath of Light", "Seal of Command", "Repentance" }))
             assert.same({ "tank", "talents" }, own("WARRIOR", { "Shield Slam" }))
         end)
 
