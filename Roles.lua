@@ -101,9 +101,8 @@ local SIGNATURES = {
         -- Protection and Retribution talents a healer may also have taken
         { role = "healer", ids = { 1328548 } },          -- Oath of Light
         -- Shield Specialization is Tier 3, so a tank is placed while leveling.
-        -- 20150 carries Forever's 2-rank talent on Wowhead; 20148 is Classic's
-        -- rank 1, kept until the probe says which one Forever uses.
-        { role = "tank", ids = { 20925, 20150, 20148 } }, -- Holy Shield, Shield Specialization
+        -- Forever's tree gives it as 20150, not Classic's rank 1 ID 20148.
+        { role = "tank", ids = { 20925, 20150 } }, -- Holy Shield, Shield Specialization
         { role = "melee", ids = { 20066, 20375 } },      -- Repentance, Seal of Command
     },
     WARRIOR = {
