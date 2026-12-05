@@ -124,7 +124,7 @@ BuffBot users announce their own swap. For members without BuffBot, is there any
 
 Does `PLAYER_SPECIALIZATION_CHANGED` fire with their unit, and does `UNIT_SPELLCAST_SUCCEEDED` show the swap's spell ID for their unit? If either does, a swap can drop their seen role and inspect them again, instead of waiting out the 30 minutes.
 
-Result:
+Result (2026-12-05): nothing for other players. With `party2` casting an ordinary spell and then swapping spec, neither `PLAYER_SPECIALIZATION_CHANGED` nor `UNIT_SPELLCAST_START`/`UNIT_SPELLCAST_SUCCEEDED` (registered for `party2`) fired, and `COMBAT_LOG_EVENT_UNFILTERED` printed none of their casts either. `UNIT_SPELLCAST_SUCCEEDED` does fire for your own casts. A swap by a member without BuffBot can't be seen, so the 30-minute expiry stays.
 
 ### Inspect at any range (TODO 50)
 

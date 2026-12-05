@@ -86,8 +86,9 @@ commit.
     Keep the tank and healer classes in a table, since Forever may change
     them.
 - 32. Stale roles after a respec, for members without BuffBot (BuffBot
-  users announce their swap, 2.8). Seen roles expire after 30 minutes; a
-  quicker fix waits on the "Another member's spec swap" probe in TESTING.md.
+  users announce their swap, 2.8). Seen roles expire after 30 minutes.
+  Nothing quicker is possible: addons don't see another member's casts or
+  spec swap (TESTING.md, "Another member's spec swap", 2026-12-05).
 - 50. Inspect in parties, for Feral Druids and Enhancement Shamans without
   BuffBot. BuffBot users announce their role (2.8), and in raids Inspect
   now reads talents against the same signature list (2.8). Parties still
