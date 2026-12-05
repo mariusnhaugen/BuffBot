@@ -87,8 +87,9 @@ commit.
     them.
 - 32. Stale roles after a respec, for members without BuffBot (BuffBot
   users announce their swap, 2.8). Seen roles expire after 30 minutes.
-  Nothing quicker is possible: addons don't see another member's casts or
-  spec swap (TESTING.md, "Another member's spec swap", 2026-12-05).
+  `PLAYER_SPECIALIZATION_CHANGED` fires for other members on joining, so a
+  swap may drop their seen role and inspect them again; waits on the
+  rerun of "Another member's spec swap" in TESTING.md.
 - 50. Inspect in parties, for Feral Druids and Enhancement Shamans without
   BuffBot. BuffBot users announce their role (2.8), and in raids Inspect
   now reads talents against the same signature list (2.8). Parties still
