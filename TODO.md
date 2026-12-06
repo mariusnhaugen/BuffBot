@@ -118,8 +118,8 @@ commit.
 
 - **Catching another member's spec swap (32).** Nothing shows it for
   members without BuffBot: `PLAYER_SPECIALIZATION_CHANGED` fires for them
-  only on joining (Forever's dual spec doesn't change the spec ID), and
-  the swap is no `UNIT_SPELLCAST_SUCCEEDED` (2026-12-06). BuffBot users
+  only on joining, and the swap is no `UNIT_SPELLCAST_SUCCEEDED`
+  (2026-12-06). BuffBot users
   announce their swap (2.8); everyone else's seen role expires after 30
   minutes.
 
