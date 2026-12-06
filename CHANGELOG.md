@@ -1,10 +1,10 @@
 # BuffBot
 
-## Unreleased
+## 2.8.1 
 
-- Roles from talents: when none of your signature talents is taken, BuffBot now goes by the talent tree you've spent the most points in. Paladins inspecting the raid do the same, so fewer hybrids are stuck on their class default. `/bb debug talents` shows the points per tree.
-- Druids: Shredding Attacks now marks a cat, ahead of Primal Bite. A Feral Druid placed by points alone counts as a bear.
-- Messages between BuffBot users wait out a messaging lockdown (such as during a boss encounter) and go out when it lifts, instead of being retried every 2 seconds.
+- Roles inferred from points spent: As a fallback, your role is now assumed from the talent tree with the most points. 
+- Druids: Shredding Attacks now marks a cat. meow
+- Messages between BuffBot users now respect a messaging lockdown (such as during a boss encounter) and go out when lockdown lifts.
 
 ## 2.8.0 
 
