@@ -101,7 +101,7 @@ local OTHER_COPY = { BuffBot = "BuffBot_Dev", BuffBot_Dev = "BuffBot" }
 local function WarnTwoCopies()
     local other = OTHER_COPY[addonName]
     if other and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded(other) then
-        print("BuffBot: both BuffBot and BuffBot (dev) are enabled. Turn one of them off in the AddOns list.")
+        print("|cffff3333BuffBot: both BuffBot and BuffBot (dev) are enabled. Turn one of them off in the AddOns list.|r")
     end
 end
 
