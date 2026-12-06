@@ -218,12 +218,55 @@ return function(state, env)
         local m = state.inspected
         return m and m.learned or {}
     end
+    -- Points per talent tree: state.talents (the player's) or the inspected
+    -- member's member.talents, by tab, as group IDs in the class's tab
+    -- order. A tree with no points is left out, as in the probe.
+    local TREE_GROUPS = {
+        DRUID = { 11328, 11347, 11340 },
+        SHAMAN = { 11326, 11363, 11362 },
+        PALADIN = { 11486, 11541, 11559 },
+        WARRIOR = { 11650, 11657, 11670 },
+        MAGE = { 11582, 11594, 11601 },
+    }
+    local function pointsOf(config)
+        if config == 1 then return state.talents, state.class end
+        if config ~= -1 or not state.inspecting then return nil end
+        local m = state.inspected
+        return m and m.talents or {}, m and m.class
+    end
+    local function hasConfig(config)
+        return inspectedTalents(config) or (config == 1 and next(state.talents) ~= nil)
+    end
+
     env.C_ClassTalents = { GetActiveConfigID = function() return 1 end }
     env.Constants = { TraitConsts = { INSPECT_TRAIT_CONFIG_ID = -1 } }
     env.C_Traits = {
         GetConfigInfo = function(config)
-            if not inspectedTalents(config) then return nil end
+            if not hasConfig(config) then return nil end
             return { treeIDs = { 1091 } }
+        end,
+        -- One tree holds every class's groups here, unlike the game's tree
+        -- per class; the add-on keeps only its class's
+        GetGroupDisplayInfoByTreeID = function(tree)
+            if tree ~= 1091 then return nil end
+            local groups = {}
+            for _, ids in pairs(TREE_GROUPS) do
+                for _, id in ipairs(ids) do table.insert(groups, { groupID = id }) end
+            end
+            return groups
+        end,
+        GetGroupCurrencyInfo = function(config, groupIDs)
+            local talents, class = pointsOf(config)
+            if not talents then return nil end
+            local result = {}
+            for _, id in ipairs(groupIDs) do
+                for tab, group in ipairs(TREE_GROUPS[class] or {}) do
+                    if group == id and (talents[tab] or 0) > 0 then
+                        table.insert(result, { traitNodeGroupID = id, currencyInfos = { { spent = talents[tab] } } })
+                    end
+                end
+            end
+            return result
         end,
         GetTreeNodes = function(tree)
             local talents = inspectedTalents(-1) or state.ownTalents

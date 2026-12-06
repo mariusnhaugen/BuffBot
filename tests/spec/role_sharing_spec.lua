@@ -335,6 +335,18 @@ describe("shared roles", function()
             assert.is_true(h:printed("Your talents: couldn't be read"))
         end)
 
+        it("/bb debug talents shows the points per tree and the role they give", function()
+            local h = client("DRUID", {})
+            h:slash("debug talents")
+            assert.is_true(h:printed("Points per tree: couldn't be read"))
+            h = client("DRUID", {})
+            h.state.talents = { 5, 0, 31 }
+            h:slash("debug talents")
+            assert.is_true(h:printed(
+                "Points per tree: Balance (caster) 5, Feral (melee) 0, Restoration (healer) 31; most gives healer"))
+            assert.is_true(h:printed("Your role: healer (talents)"))
+        end)
+
         it("/bb debug talents lists every talent taken with its ID", function()
             local h = client("DRUID", { "Shifting Power" })
             h.state.ownTalents = { "Shifting Power", "Thorns" }
@@ -345,7 +357,7 @@ describe("shared roles", function()
         it("/bb debug talents says when nothing is announced", function()
             local h = client("DRUID", {})
             h:slash("debug talents")
-            assert.is_true(h:printed("Your role: healer (class); no signature taken, so nothing is announced"))
+            assert.is_true(h:printed("Your role: healer (class); no signature taken and no tree ahead, so nothing is announced"))
             local mage = client("MAGE", {})
             mage:slash("debug talents")
             assert.is_true(mage:printed("no signature talents for this class"))
@@ -370,6 +382,15 @@ describe("shared roles", function()
                 assert.is_true(h:printed("Storm (SHAMAN), 1 talents read:"))
                 assert.is_true(h:printed("Stormstrike 17364 TAKEN"))
                 assert.is_true(h:printed("Their role from talents: melee"))
+            end)
+
+            it("prints their points per tree, which place them without a signature", function()
+                local h = targeting({ class = "PALADIN", name = "Shield", learned = { "Blessing of Might" },
+                    talents = { 0, 31, 11 } })
+                h:slash("debug talents")
+                h:fire("INSPECT_READY", h.env.UnitGUID("raid2"))
+                assert.is_true(h:printed("Holy (healer) 0, Protection (tank) 31, Retribution (melee) 11; most gives tank"))
+                assert.is_true(h:printed("Their role from talents: tank"))
             end)
 
             it("holds the Inspect queue while it waits, and says when no answer comes", function()

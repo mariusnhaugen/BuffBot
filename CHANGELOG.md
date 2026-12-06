@@ -1,5 +1,9 @@
 # BuffBot
 
+## Unreleased
+
+- Roles from talents: when none of your signature talents is taken, BuffBot now goes by the talent tree you've spent the most points in. Paladins inspecting the raid do the same, so fewer hybrids are stuck on their class default. `/bb debug talents` shows the points per tree.
+
 ## 2.8.0 
 
 - Roles from talents: BuffBot now works out your role from signature talents (e.g. Primal Bite for bears, Stormstrike for Enhancement). This will get more accurate over time probably maybe.

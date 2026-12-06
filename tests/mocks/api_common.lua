@@ -221,18 +221,6 @@ return function(state, env)
         return m and m.name
     end
 
-    -- Classic Era's order: name, icon, points spent, file name. With inspect,
-    -- the inspected member's talents (member.talents), even if the roster has
-    -- moved them to another unit since
-    function env.GetTalentTabInfo(tab, inspect)
-        local talents = state.talents
-        if inspect then
-            local m = state.inspecting and state.inspected
-            talents = m and m.talents or {}
-        end
-        return "Tree " .. tab, "icon", talents[tab] or 0, "Tree" .. tab
-    end
-
     -- Inspect: in range unless member.inRange is false. Specs fire
     -- INSPECT_READY themselves; state.inspects lists the units asked for.
     function env.CanInspect(unit)

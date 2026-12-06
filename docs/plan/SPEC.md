@@ -109,8 +109,9 @@ Feral, Enhancement and Ret are melee; Balance and Elemental are caster.
    `GetRaidRosterInfo` (or `UnitGroupRolesAssigned`) → tank or healer.
 3. Announced (2.8): the role a member running BuffBot sends for themselves,
    from their signature talents (see "Shared roles"). Raids and parties.
-   For yourself, your own role in its place: signature talents, then talent
-   points where the client has `GetTalentTabInfo` (Forever doesn't).
+   For yourself, your own role in its place: signature talents, then the
+   talent tree with the most points (`C_Traits` groups; trees of different
+   roles tied give nothing).
 4. Seen: talent auras (Moonkin Form, or Moonkin Aura from that Druid →
    caster; Leader of the Pack with `sourceUnit` = that Druid → melee), or
    Inspect, the player's own or shared by another BuffBot Paladin
@@ -119,9 +120,9 @@ Feral, Enhancement and Ret are melee; Balance and Elemental are caster.
 
 **Inspect** reads the member's talents from the trait config Inspect fills
 in (`C_Traits`, config -1), and matches them against the same signature
-talents. Talents read that match nothing give up on the member for the
-session (the class default stands); talents not read yet count as a failed
-try.
+talents, then falls back to the tree with the most points, as for yourself.
+Talents read that place the member nowhere give up on them for the session
+(the class default stands); talents not read yet count as a failed try.
 
 Seen roles are kept in `roleByGUID[guid] = { role, source, at, shared }`
 for 30 minutes, then dropped, which puts the member back in the Inspect

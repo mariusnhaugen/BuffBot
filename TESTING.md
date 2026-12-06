@@ -91,7 +91,7 @@ Two helpers first, each one line (the chat box takes 255 characters):
 4. Spec names: `/dump GetSpecializationInfoByID(1485)`, then `/dump C_SpecializationInfo.GetSpecializationInfo(1)`
    - Result (2026-11-25): one spec per class, named after it: 1485 is "Hunter" and the Druid's spec 1 is 1484 "Druid", both with role `DAMAGER`. Specs say nothing about the job; only the talents do.
 
-Result: inspected talents can be read through `C_Traits` with config -1, from one tree per class, so a role has to come from which talents are taken (Stormstrike, Leader of the Pack, ...), not from points per tree or the spec. `SPEC_ROLES` and `TalentRole` in `Roles.lua` can't work on Forever.
+Result: inspected talents can be read through `C_Traits` with config -1, from one tree per class, so a role has to come from which talents are taken (Stormstrike, Leader of the Pack, ...), not from the spec. Points per tree were later found through `C_Traits` groups, for your own talents and Inspect alike ([result](PROBE_RESULTS.md#points-per-talent-tree)), and back a role when no signature talent is taken (2.8.1).
 
 ### Signature talents (2.8, Druid, Shaman, Paladin, Warrior)
 
@@ -323,7 +323,7 @@ For 2.5 (raid coordination, `docs/plan/SPEC.md`). Run in a raid unless noted; Gr
 - [ ] Offline members: `UNIT_CONNECTION` fires with the raid unit when a member goes offline and comes back
 - [ ] Main tank: `GetPartyAssignment("MAINTANK", unit)` is true after marking a member from the raid frame
 - [ ] Raid roster: `GetRaidRosterInfo(i)` gives the right subgroup, class and `online`; does `combatRole` (12th return) or `UnitGroupRolesAssigned(unit)` ever return `TANK` or `HEALER`?
-- [ ] Specs: do `GetSpecialization()` and, after Inspect, `GetInspectSpecialization(unit)` return a spec on Forever's talent trees? If not, `GetTalentTabInfo(tab)` for your own talents and `GetTalentTabInfo(tab, true)` after `NotifyInspect` and `INSPECT_READY` give the points per tab
+- [x] Specs: one spec per class, so no; `GetTalentTabInfo` is nil. Points per tree come from `C_Traits` groups instead ([result](PROBE_RESULTS.md#points-per-talent-tree))
 - [ ] Talent-only auras: Moonkin Form (and its aura on the party) only comes from the Balance talent, and Leader of the Pack only from the Feral talent, with `sourceUnit` being that Druid
 - [ ] Greater Blessings: they cover every raid member of the target's class (not just the subgroup), reach 40 yd, last 60 minutes, and replace the same Paladin's single blessing on that class
 - [ ] Two Paladins' blessings stacking in a raid: different blessings from two Paladins both stay on one member

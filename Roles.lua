@@ -37,34 +37,65 @@ BuffBot.ClassDefaultRole = {
     PALADIN = "healer",
 }
 
--- The role of each talent tree, by class, for the classes whose trees differ
-local TalentTreeRoles = {
-    DRUID = { "caster", "melee", "healer" },
-    SHAMAN = { "caster", "melee", "healer" },
-    PALADIN = { "healer", "tank", "melee" },
-    WARRIOR = { "melee", "melee", "tank" },
+-- Forever's talent trees in tab order, by the group ID C_Traits gives each,
+-- with their name and role, for the classes whose trees differ. The IDs are
+-- LibSpecialization's (PROBE_RESULTS.md "Points per talent tree").
+local TREES = {
+    DRUID = { { 11328, "Balance", "caster" }, { 11347, "Feral", "melee" }, { 11340, "Restoration", "healer" } },
+    SHAMAN = { { 11326, "Elemental", "caster" }, { 11363, "Enhancement", "melee" }, { 11362, "Restoration", "healer" } },
+    PALADIN = { { 11486, "Holy", "healer" }, { 11541, "Protection", "tank" }, { 11559, "Retribution", "melee" } },
+    WARRIOR = { { 11650, "Arms", "melee" }, { 11657, "Fury", "melee" }, { 11670, "Protection", "tank" } },
 }
 
--- Points the player spent in one talent tree. Classic Era returns them
--- third; later clients return an ID first and the points fifth.
-local function PointsIn(tab)
-    local _, _, third, _, fifth = GetTalentTabInfo(tab)
-    if type(third) == "number" then return third end
-    return fifth or 0
+-- Each tree's role by group ID, by class
+local TREE_ROLES = {}
+for class, trees in pairs(TREES) do
+    TREE_ROLES[class] = {}
+    for _, tree in ipairs(trees) do TREE_ROLES[class][tree[1]] = tree[3] end
 end
 
--- The player's role from the tree with the most points, or nil without
--- talents. Forever's client has no GetTalentTabInfo (2.6.10, /bb status in a
--- party), so there it's always nil.
-local function TalentRole(class)
-    local trees = TalentTreeRoles[class]
-    if not trees or not GetTalentTabInfo then return nil end
-    local best, bestPoints = nil, 0
-    for tab, role in ipairs(trees) do
-        local points = PointsIn(tab)
-        if points > bestPoints then best, bestPoints = role, points end
+-- The points spent in each of a class's talent trees in a trait config, by
+-- group ID, or nil when they can't be read. A tree with no points may be
+-- missing. Config -1 keeps the last inspect until the next, so it's only
+-- read when the answer for the member asked about comes.
+local function TreePointsIn(config, class)
+    local trees = TREE_ROLES[class]
+    if not trees or not config or not C_Traits or not C_Traits.GetGroupCurrencyInfo then return nil end
+    local info = C_Traits.GetConfigInfo(config)
+    local tree = type(info) == "table" and type(info.treeIDs) == "table" and info.treeIDs[1]
+    local groups = type(tree) == "number" and C_Traits.GetGroupDisplayInfoByTreeID(tree)
+    if type(groups) ~= "table" then return nil end
+    local ids = {}
+    for _, group in ipairs(groups) do
+        if trees[group.groupID] then table.insert(ids, group.groupID) end
     end
-    return best
+    if #ids == 0 then return nil end
+    local points = {}
+    for _, currency in ipairs(C_Traits.GetGroupCurrencyInfo(config, ids) or {}) do
+        local first = type(currency.currencyInfos) == "table" and currency.currencyInfos[1]
+        local spent = type(first) == "table" and first.spent
+        if trees[currency.traitNodeGroupID] and type(spent) == "number" then
+            points[currency.traitNodeGroupID] = spent
+        end
+    end
+    return points
+end
+
+-- The role of the tree with the most points, or nil without points or when
+-- trees of different roles tie for the most (Arms and Fury tied is melee)
+local function TreeRole(class, points)
+    if not points then return nil end
+    local most = 0
+    for _, spent in pairs(points) do most = math.max(most, spent) end
+    if most == 0 then return nil end
+    local role
+    for group, spent in pairs(points) do
+        if spent == most then
+            if role and role ~= TREE_ROLES[class][group] then return nil end
+            role = TREE_ROLES[class][group]
+        end
+    end
+    return role
 end
 
 -- Talents only one role takes, by class, checked in order: the first a
@@ -129,9 +160,8 @@ local function SignatureRole(class, has)
     end
 end
 
--- The player's own role from their signature talents, or from the talent tree
--- with the most points on a client that has GetTalentTabInfo. nil when
--- neither says. A talent counts when the talent tree has it, which gives one
+-- The player's own role from their signature talents, or else from the
+-- talent tree with the most points. nil when neither says. A talent counts when the talent tree has it, which gives one
 -- ID whatever the rank, as Inspect sees it; or when IsPlayerSpell knows the
 -- ID, for a client without the tree. IsPlayerSpell alone misses a castable
 -- talent past rank 1: Primal Bite's ranks each have their own ID, and a
@@ -139,7 +169,8 @@ end
 function BuffBot.SelfRole()
     local own = BuffBot.OwnTalents()
     local has = function(id) return (own and own[id]) or IsPlayerSpell(id) end
-    return SignatureRole(BuffBot.playerclass, has) or TalentRole(BuffBot.playerclass)
+    return SignatureRole(BuffBot.playerclass, has)
+        or TreeRole(BuffBot.playerclass, BuffBot.OwnTreePoints())
 end
 
 -- The group's roles that pick blessings; damage dealers fall through
@@ -312,15 +343,37 @@ function BuffBot.OwnTalents()
     return ownTalents
 end
 
+-- The points in the player's talent trees, as TreePointsIn, read once
+-- until their spells change
+local ownPoints, ownPointsRead = nil, false
+function BuffBot.OwnTreePoints()
+    if not ownPointsRead then
+        ownPoints = TreePointsIn(C_ClassTalents and C_ClassTalents.GetActiveConfigID(), BuffBot.playerclass)
+        ownPointsRead = true
+    end
+    return ownPoints
+end
+
 -- Talents learned, reset or swapped: read them again when next asked
 function BuffBot.ForgetOwnTalents()
     ownTalentsRead = false
+    ownPointsRead = false
+end
+
+local function InspectConfig()
+    return Constants and Constants.TraitConsts and Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID or INSPECT_CONFIG
 end
 
 -- The inspected member's talents, as TalentsIn
 local function InspectedTalents()
-    return TalentsIn(Constants and Constants.TraitConsts and Constants.TraitConsts.INSPECT_TRAIT_CONFIG_ID
-        or INSPECT_CONFIG)
+    return TalentsIn(InspectConfig())
+end
+
+-- The inspected member's role: their signature talents, or else the talent
+-- tree with the most points
+local function InspectedRole(class, talents)
+    return SignatureRole(class, function(id) return talents[id] end)
+        or TreeRole(class, TreePointsIn(InspectConfig(), class))
 end
 
 local HYBRIDS = { DRUID = true, SHAMAN = true, PALADIN = true }
@@ -482,13 +535,14 @@ function BuffBot.InspectReady(guid)
     local unit = RaidUnitOf(guid)
     local talents = unit and InspectedTalents()
     if talents then
-        local role = SignatureRole(select(2, UnitClass(unit)), function(id) return talents[id] end)
+        local role = InspectedRole(select(2, UnitClass(unit)), talents)
         if role then
             See(guid, role, "inspect")
             BuffBot.ShareSeenRole(guid, role, "inspect")
         else
-            -- Their talents were read and place them nowhere: asking again
-            -- won't change that, so the class default stands
+            -- Their talents were read and place them nowhere, not even by
+            -- points (none spent, or a tie): asking again won't change
+            -- that, so the class default stands
             tries[guid] = INSPECT_TRIES
         end
         BuffBot.debug("role: " .. BuffBot.NameOf(unit) .. " is " .. (role or "unknown") .. " (Inspect)")
@@ -661,6 +715,18 @@ local function SignatureLines(class, has)
     return lines
 end
 
+-- The points per talent tree and the role they give, in one line
+local function TreeLine(class, points)
+    if not TREES[class] then return "  Points per tree: not used for this class" end
+    if not points then return "  Points per tree: couldn't be read" end
+    local texts = {}
+    for _, tree in ipairs(TREES[class]) do
+        table.insert(texts, tree[2] .. " (" .. tree[3] .. ") " .. (points[tree[1]] or 0))
+    end
+    return "  Points per tree: " .. table.concat(texts, ", ") .. "; most gives "
+        .. (TreeRole(class, points) or "none")
+end
+
 local DEBUG_INSPECT_WAIT = 5 -- seconds before /bb debug talents stops waiting
 
 -- /bb debug talents: the player's signature talents and the role they give,
@@ -673,9 +739,10 @@ function BuffBot.TalentsReport()
     local tree = BuffBot.OwnTalents()
     local has = function(id) return (tree and tree[id]) or IsPlayerSpell(id) end
     for _, line in ipairs(SignatureLines(class, has)) do print(line) end
+    print(TreeLine(class, BuffBot.OwnTreePoints()))
     local role, source = BuffBot.RoleOf("player")
     print("Your role: " .. (role or "none") .. " (" .. source .. ")"
-        .. (BuffBot.SelfRole() and "" or "; no signature taken, so nothing is announced"))
+        .. (BuffBot.SelfRole() and "" or "; no signature taken and no tree ahead, so nothing is announced"))
     -- Every talent taken, with the ID the talent tree gives it, to check the
     -- table's IDs against
     local _, own = TalentsIn(C_ClassTalents and C_ClassTalents.GetActiveConfigID())
@@ -717,6 +784,7 @@ function BuffBot.DebugInspectReady()
     local target = debugInspect
     debugInspect = nil
     local talents = InspectedTalents()
+    local points = TreePointsIn(InspectConfig(), target.class)
     ClearInspectPlayer()
     if not talents then
         print("Inspected " .. target.name .. ", but no talents could be read.")
@@ -727,7 +795,9 @@ function BuffBot.DebugInspectReady()
         if not SIGNATURES[target.class] then print("  no signature talents for this class") end
         local has = function(id) return talents[id] end
         for _, line in ipairs(SignatureLines(target.class, has)) do print(line) end
-        print("Their role from talents: " .. (SignatureRole(target.class, has) or "none"))
+        print(TreeLine(target.class, points))
+        print("Their role from talents: " .. (SignatureRole(target.class, has) or TreeRole(target.class, points)
+            or "none"))
     end
     BuffBot.StartInspecting()
 end

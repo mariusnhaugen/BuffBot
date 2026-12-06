@@ -318,6 +318,36 @@ describe("roles", function()
             assert.same({ "tank", "inspect" }, { h.ns.RoleOf("raid2") })
         end)
 
+        it("places a member without a signature talent by their points per tree", function()
+            local h = raidOf({ { class = "PALADIN", learned = { "Blessing of Might" }, talents = { 0, 31, 11 } } })
+            h.state:advance(1.5)
+            ready(h, "raid2")
+            assert.same({ "tank", "inspect" }, { h.ns.RoleOf("raid2") })
+        end)
+
+        it("reads the inspected member's points, not the player's", function()
+            local h = raidOf({ { class = "SHAMAN", learned = { "Thorns" }, talents = { 31, 0, 7 } } })
+            h.state.talents = { 12, 8, 31 }
+            h.state:advance(1.5)
+            ready(h, "raid2")
+            assert.same({ "caster", "inspect" }, { h.ns.RoleOf("raid2") })
+        end)
+
+        it("matches signature talents before the points", function()
+            local h = raidOf({ { class = "PALADIN", learned = { "Repentance" }, talents = { 30, 0, 21 } } })
+            h.state:advance(1.5)
+            ready(h, "raid2")
+            assert.same({ "melee", "inspect" }, { h.ns.RoleOf("raid2") })
+        end)
+
+        it("gives up on a member whose points tie", function()
+            local h = raidOf({ { class = "DRUID", learned = { "Thorns" }, talents = { 20, 20, 0 } } })
+            h.state:advance(1.5)
+            ready(h, "raid2")
+            assert.same({ "healer", "class" }, { h.ns.RoleOf("raid2") })
+            assert.equal(0, h.ns.InspectsWaiting())
+        end)
+
         it("gives up on a member whose talents match nothing", function()
             local h = raidOf({ { class = "DRUID", learned = { "Thorns" } } })
             h.state:advance(1.5)
@@ -625,10 +655,10 @@ describe("roles", function()
             assert.same({ "tank", "talents" }, { h.ns.RoleOf("player") })
         end)
 
-        it("is the class default on a client without the talent API", function()
+        it("is the class default without the points per tree API", function()
             local h = paladin()
             h.state.talents = { 5, 31, 15 }
-            h.env.GetTalentTabInfo = nil
+            h.env.C_Traits.GetGroupCurrencyInfo = nil
             assert.same({ "healer", "class" }, { h.ns.RoleOf("player") })
         end)
 
@@ -637,12 +667,42 @@ describe("roles", function()
             assert.same({ "healer", "class" }, { h.ns.RoleOf("player") })
         end)
 
-        it("reads the points from later clients' talent tab layout", function()
-            local h = Addon.load({ class = "DRUID" })
-            h.env.GetTalentTabInfo = function(tab)
-                return tab, "Tree", "description", "icon", ({ 0, 30, 21 })[tab]
-            end
-            assert.equal("melee", h.ns.RoleOf("player"))
+        it("is the class default on a tie for the most points", function()
+            local h = Addon.load({ class = "SHAMAN" })
+            h.state.talents = { 20, 20, 5 }
+            assert.same({ "healer", "class" }, { h.ns.RoleOf("player") })
+        end)
+
+        it("is melee for a Warrior with Arms and Fury tied, both melee", function()
+            local h = Addon.load({ class = "WARRIOR" })
+            h.state.talents = { 20, 20, 5 }
+            assert.same({ "melee", "talents" }, { h.ns.RoleOf("player") })
+        end)
+
+        it("follows a point spent in the talent tree", function()
+            local h = Addon.load({ class = "SHAMAN" })
+            h.state.talents = { 10, 0, 9 }
+            assert.equal("caster", h.ns.RoleOf("player"))
+            h.state.talents = { 10, 0, 11 }
+            h:fire("TRAIT_CONFIG_UPDATED", 2)
+            assert.equal("caster", h.ns.RoleOf("player"))
+            h:fire("TRAIT_CONFIG_UPDATED", 1)
+            assert.same({ "healer", "talents" }, { h.ns.RoleOf("player") })
+        end)
+
+        it("comes from signature talents before the points", function()
+            local h = Addon.load({ class = "SHAMAN", known = { "Stormstrike" } })
+            h.state.talents = { 0, 21, 30 }
+            assert.same({ "melee", "talents" }, { h.ns.RoleOf("player") })
+        end)
+
+        it("follows the points after a talent change", function()
+            local h = Addon.load({ class = "SHAMAN" })
+            h.state.talents = { 31, 0, 7 }
+            assert.equal("caster", h.ns.RoleOf("player"))
+            h.state.talents = { 0, 0, 38 }
+            h:fire("SPELLS_CHANGED")
+            assert.same({ "healer", "talents" }, { h.ns.RoleOf("player") })
         end)
 
         it("is overridden by the manual list", function()

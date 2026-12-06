@@ -684,3 +684,12 @@ Whether BuffBot can tell that a Paladin has the Protection talent, for Righteous
 
 Result:
 On the live servers (2026-11-30), with 3/3 Improved Righteous Fury: `true`, `false`, `false`, `135962`. Without it: `false`, `false`, `false`, `135962`. Every rank is spell 20468 on Forever, so BuffBot checks only that. The button shows the group finder's tank icon, not the talent's
+
+## Points per talent tree
+
+Whether Forever gives the points spent in each talent tree, for your own talents and for an inspected member's (config -1). LibSpecialization reads them with `C_Traits.GetGroupDisplayInfoByTreeID` and `C_Traits.GetGroupCurrencyInfo`; each "group" of the class's one tree is what Classic calls a talent tree (Holy, Protection, ...).
+
+`/run BBG=function(c)local T=C_Traits local g={}for _,x in ipairs(T.GetGroupDisplayInfoByTreeID(T.GetConfigInfo(c).treeIDs[1]))do g[#g+1]=x.groupID end BBC=T.GetGroupCurrencyInfo(c,g)end`, then `/run BBG(C_ClassTalents.GetActiveConfigID())` (yours) or, after `/run NotifyInspect("target")`, `/run BBG(-1)`, and `/run for _,i in ipairs(BBC)do print(i.traitNodeGroupID,i.currencyInfos[1].spent)end`
+
+Result:
+On the live servers (2026-12-06), from a Paladin: your own talents print as `11559 4`. Inspecting a 0/31/11 Paladin prints `11541 31`, `11559 11`: the right points, with the empty Holy tree left out, and not in tab order. Without `NotifyInspect` first, config -1 still held an earlier inspect (`11541 8`, `11486 12`, `11559 31`), so it is only read when the answer for the member asked about comes. `Roles.lua` uses the tree with the most points when no signature talent is taken (`TREES`, LibSpecialization's group IDs).

@@ -74,6 +74,14 @@ function events:SPELLS_CHANGED()
     BuffBot.CheckForLearnedTrackers()
 end
 
+-- A talent point spent in the player's own talent tree, which a talent
+-- they already have may not tell through SPELLS_CHANGED
+function events:TRAIT_CONFIG_UPDATED(configID)
+    if not C_ClassTalents or configID ~= C_ClassTalents.GetActiveConfigID() then return end
+    BuffBot.ForgetOwnTalents()
+    BuffBot.TalentsChanged()
+end
+
 -- Fires on most power changes, so only re-tint while the button is up
 function events:SPELL_UPDATE_USABLE()
     if not BuffBot.macroButton:IsShown() then return end
@@ -250,5 +258,6 @@ events:RegisterEvent("ENCOUNTER_STATE_CHANGED")
 
 --Fired when Spellbook is populated. On login as well as when spells are learned
 events:RegisterEvent("SPELLS_CHANGED")
+events:RegisterEvent("TRAIT_CONFIG_UPDATED")
 
 events:RegisterEvent("ADDON_LOADED")
