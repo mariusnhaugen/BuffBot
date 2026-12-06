@@ -55,6 +55,7 @@ read_globals = {
     "GetUnitName",
     "InCombatLockdown",
     "InspectFrame",
+    "PlayerSpellsFrame",
     "IsAltKeyDown",
     "IsControlKeyDown",
     "IsShiftKeyDown",

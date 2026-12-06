@@ -159,6 +159,8 @@ function events:ENCOUNTER_STATE_CHANGED()
 end
 
 function events:ADDON_LOADED(arg1)
+    -- The Inspect and talent windows load on demand
+    BuffBot.HookInspectWindows()
     if (arg1 ~= addonName) then return end
 
     if BuffBotConfig == nil then

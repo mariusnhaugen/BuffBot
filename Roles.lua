@@ -347,6 +347,30 @@ local function Inspects()
     return not (BuffBot.Coordinating() and BuffBot.MySlot() == "K")
 end
 
+-- Someone's talents, opened with "View Talents" from the Inspect window,
+-- show in the player's own talent window, PlayerSpellsFrame, which follows
+-- any new inspect (probe, 2026-11-25). Your own talents and spellbook in it
+-- don't hold the queue up, on a client that can tell them apart.
+local function InspectingTalents()
+    local frame = PlayerSpellsFrame
+    if not (frame and frame:IsShown()) then return false end
+    if frame.IsInspecting then return frame:IsInspecting() == true end
+    return true
+end
+
+-- The windows the queue waits on start it again when they close. Both come
+-- from load-on-demand add-ons, so each is hooked once it exists.
+local hookedWindows = {}
+function BuffBot.HookInspectWindows()
+    for _, name in ipairs({ "InspectFrame", "PlayerSpellsFrame" }) do
+        local frame = _G[name]
+        if frame and not hookedWindows[name] then
+            hookedWindows[name] = true
+            frame:HookScript("OnHide", function() BuffBot.StartInspecting() end)
+        end
+    end
+end
+
 -- Whether the queue may inspect now: Inspects, and not in combat, while a
 -- hello settles or while the player has the Inspect window open
 -- hello settles or while the player has the Inspect window open. When not,
@@ -360,6 +384,7 @@ local function MayInspect()
     -- /bb debug talents is waiting on an inspect of its own
     if debugInspect then return false, "/bb debug talents is inspecting" end
     if InspectFrame and InspectFrame:IsShown() then return false, "the Inspect window is open" end
+    if InspectingTalents() then return false, "someone's talents are open" end
     return true
 end
 

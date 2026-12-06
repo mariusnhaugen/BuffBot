@@ -394,6 +394,66 @@ describe("roles", function()
             assert.same({ "raid2" }, h.state.inspects)
         end)
 
+        -- A window from a load-on-demand add-on: shown or not, inspecting
+        -- (nil for a client without IsInspecting), and its OnHide hooks
+        local function window(h, name, inspecting)
+            local frame = { shown = true, hooks = {} }
+            function frame:IsShown() return self.shown end
+            if inspecting ~= nil then
+                function frame:IsInspecting() return inspecting end
+            end
+            function frame:HookScript(_, fn) table.insert(self.hooks, fn) end
+            function frame:Hide()
+                self.shown = false
+                for _, fn in ipairs(self.hooks) do fn(self) end
+            end
+            h.env[name] = frame
+            h:fire("ADDON_LOADED", "Blizzard_" .. name)
+            return frame
+        end
+
+        it("waits while someone's talents are open, and starts again when they close", function()
+            local h = paladin()
+            local talents = window(h, "PlayerSpellsFrame", true)
+            h:joinRaid({ { class = "DRUID" } })
+            h:settle()
+            h.state:advance(5)
+            assert.same({}, h.state.inspects)
+            talents:Hide()
+            h.state:advance(1.5)
+            assert.same({ "raid2" }, h.state.inspects)
+        end)
+
+        it("doesn't wait on the player's own talents or spellbook", function()
+            local h = paladin()
+            window(h, "PlayerSpellsFrame", false)
+            h:joinRaid({ { class = "DRUID" } })
+            h:settle()
+            h.state:advance(1.5)
+            assert.same({ "raid2" }, h.state.inspects)
+        end)
+
+        it("waits on the talent window whatever it shows on a client that can't tell", function()
+            local h = paladin()
+            window(h, "PlayerSpellsFrame", nil)
+            h:joinRaid({ { class = "DRUID" } })
+            h:settle()
+            h.state:advance(5)
+            assert.same({}, h.state.inspects)
+        end)
+
+        it("starts again when the Inspect window closes", function()
+            local h = paladin()
+            local inspect = window(h, "InspectFrame")
+            h:joinRaid({ { class = "DRUID" } })
+            h:settle()
+            h.state:advance(5)
+            assert.same({}, h.state.inspects)
+            inspect:Hide()
+            h.state:advance(1.5)
+            assert.same({ "raid2" }, h.state.inspects)
+        end)
+
         it("never inspects while the player has the Inspect window open", function()
             local h = paladin()
             h.env.InspectFrame = { IsShown = function() return true end }

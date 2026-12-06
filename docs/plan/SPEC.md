@@ -399,7 +399,10 @@ result (`BS`) before the others start. Runs only when **all** hold:
 - your slot depends on role (anything but K), or you're the raid's only
   BuffBot Paladin;
 - out of combat, and not while a hello settles;
-- `InspectFrame` isn't shown, and `/bb debug talents` isn't inspecting;
+- `InspectFrame` isn't shown, nor someone's talents in `PlayerSpellsFrame`
+  (any time it's shown, on a client without `IsInspecting`), and
+  `/bb debug talents` isn't inspecting. Closing either window starts the
+  queue again;
 - the member is a hybrid (or a Warrior with nobody marked main tank) left
   on the class default.
 
