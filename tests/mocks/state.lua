@@ -61,6 +61,7 @@ function State.new(class)
         prefixes = {}, -- add-on message prefixes registered
         sent = {}, -- { prefix, text, chatType } for each add-on message that went out
         sendResult = nil, -- forces SendAddonMessage's result when set
+        messagingLocked = false, -- C_ChatInfo.InChatMessagingLockdown(), as during an encounter
         random = nil, -- replaces math.random when set
         frames = {},
         templates = {},

@@ -4,6 +4,7 @@
 
 - Roles from talents: when none of your signature talents is taken, BuffBot now goes by the talent tree you've spent the most points in. Paladins inspecting the raid do the same, so fewer hybrids are stuck on their class default. `/bb debug talents` shows the points per tree.
 - Feral Druids without a signature talent count as bears, or as cats with 3/3 Shredding Attacks.
+- Messages between BuffBot users wait out a messaging lockdown (such as during a boss encounter) and go out when it lifts, instead of being retried every 2 seconds.
 
 ## 2.8.0 
 

@@ -202,7 +202,10 @@ client derives *decisions* locally from the same rules. No negotiation.
   once more after 2 s.
 - A send that doesn't return `0` (e.g. `AddOnMessageLockdown` in combat) is
   retried on `PLAYER_REGEN_ENABLED`, or after 2 s out of combat, until it goes
-  out. A lost hello goes out as a new hello (it carries the slot, so it also
+  out. While `C_ChatInfo.InChatMessagingLockdown()` is true (an encounter's
+  Chat restriction, which can outlast combat) nothing is sent or retried; the
+  held messages go out on `ADDON_RESTRICTION_STATE_CHANGED` once it lifts,
+  as LibSpecialization does. A lost hello goes out as a new hello (it carries the slot, so it also
   covers a lost state); a lost state goes out as the slot held at the time.
 - No other timers. A newcomer costs 1 hello + 1 answer per Paladin, well
   under the 10-message burst (excess is dropped, not queued).

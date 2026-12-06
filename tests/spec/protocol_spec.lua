@@ -366,6 +366,29 @@ describe("coordination messages", function()
             assert.same({ "BB?:v1:-", "BB:v1:MW" }, h:sent())
         end)
 
+        it("holds messages during a messaging lockdown and sends them when it lifts", function()
+            local h = paladin({ config = { DEBUG_MODE = true } })
+            h.state.messagingLocked = true
+            raid(h, { "Ann Peer", "Bob Peer" })
+            h:receive("Ann Peer", "BB:v1:K")
+            h:receive("Bob Peer", "BB:v1:MW")
+            h:settle()
+            assert.equal("M", h.ns.MySlot())
+            assert.is_true(h:printed("held on RAID until the messaging lockdown lifts: BB?:v1:-"))
+            -- Out of combat, but no retries while it lasts
+            h.state:advance(30)
+            assert.same({}, h:sent())
+            h:fire("ADDON_RESTRICTION_STATE_CHANGED")
+            assert.same({}, h:sent())
+            h.state.messagingLocked = false
+            h:fire("ADDON_RESTRICTION_STATE_CHANGED")
+            assert.same({ "BB?:v1:M" }, h:sent())
+            -- Stops listening once it has lifted
+            h:fire("ADDON_RESTRICTION_STATE_CHANGED")
+            h:settle()
+            assert.same({ "BB?:v1:M" }, h:sent())
+        end)
+
         it("prints what it sends in debug mode", function()
             local h = paladin({ config = { DEBUG_MODE = true } })
             raid(h, {})

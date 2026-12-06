@@ -31,13 +31,19 @@ end
 
 local function Send(text)
     local channel = IsInRaid() and "RAID" or "PARTY"
+    if BuffBot.MessagingLocked() then
+        BuffBot.debug("held on " .. channel .. " until the messaging lockdown lifts:", text)
+        BuffBot.WaitForMessaging()
+        return false
+    end
     local result = select(-1, C_ChatInfo.SendAddonMessage(BuffBot.MESSAGE_PREFIX, text, channel))
     BuffBot.debug("sent on " .. channel .. ":", text, result ~= 0 and ("(failed: " .. tostring(result) .. ")") or "")
     return result == 0
 end
 
 local function ScheduleResend()
-    if resendPending or InCombatLockdown() then return end
+    -- A lockdown's end resends instead (BuffBot.WaitForMessaging)
+    if resendPending or InCombatLockdown() or BuffBot.MessagingLocked() then return end
     resendPending = true
     C_Timer.After(RESEND_DELAY, function()
         resendPending = false
@@ -206,7 +212,7 @@ function BuffBot.MessagingReport()
     print("BuffBot messaging (prefix " .. BuffBot.MESSAGE_PREFIX .. "):")
     local channel = not IsInGroup() and "none, not in a group" or BuffBot.InPvP() and "none, in PvP"
         or IsInRaid() and "RAID" or "PARTY"
-    print("  Channel: " .. channel)
+    print("  Channel: " .. channel .. (BuffBot.MessagingLocked() and ", messages held by a messaging lockdown" or ""))
     if not BuffBot.HasSignatures() then
         print("  Your role: not announced, your class has no signature talents")
     else

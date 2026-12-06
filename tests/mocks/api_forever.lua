@@ -156,8 +156,11 @@ return function(state, env)
             state.prefixes[prefix] = true
             return nil, 0
         end,
+        -- state.messagingLocked: messages held back, as during an encounter
+        InChatMessagingLockdown = function() return state.messagingLocked == true end,
         SendAddonMessage = function(prefix, text, chatType)
             if not state.prefixes[prefix] then return nil, 1 end
+            if state.messagingLocked then return nil, 11 end
             if state.sendResult then return nil, state.sendResult end
             local a = allowance[prefix] or { left = 10, at = state.time }
             a.left = math.min(10, a.left + (state.time - a.at))

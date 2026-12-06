@@ -147,6 +147,19 @@ function events:INSPECT_READY(guid)
     BuffBot.InspectReady(guid)
 end
 
+-- Messages held back by a messaging lockdown go out once it lifts. Only
+-- listened to while something waits, as LibSpecialization does.
+function BuffBot.WaitForMessaging()
+    events:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
+end
+
+function events:ADDON_RESTRICTION_STATE_CHANGED()
+    if BuffBot.MessagingLocked() then return end
+    self:UnregisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
+    BuffBot.ResendUnsent()
+    BuffBot.ResendRoles()
+end
+
 function events:PLAYER_REGEN_ENABLED()
     BuffBot.ResendUnsent()
     BuffBot.ResendRoles()

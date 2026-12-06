@@ -114,6 +114,27 @@ describe("shared roles", function()
         end)
     end)
 
+    describe("in a messaging lockdown", function()
+        it("hold the role until it lifts", function()
+            local h = client("DRUID", { "Eclipse" })
+            h.state.messagingLocked = true
+            h:joinParty({ { class = "PALADIN", name = "Ann Peer" } })
+            h.state:advance(10)
+            assert.same({}, h:sent())
+            h.state.messagingLocked = false
+            h:fire("ADDON_RESTRICTION_STATE_CHANGED")
+            assert.same({ "BR:v1:caster" }, h:sent())
+        end)
+
+        it("show in /bb debug messaging", function()
+            local h = client("DRUID", { "Eclipse" })
+            h:joinParty({ { class = "PALADIN", name = "Ann Peer" } })
+            h.state.messagingLocked = true
+            h:slash("debug messaging")
+            assert.is_true(h:printed("Channel: PARTY, messages held by a messaging lockdown"))
+        end)
+    end)
+
     describe("announced roles", function()
         it("place the member, after the group's role", function()
             local h = paladin()

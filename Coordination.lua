@@ -146,13 +146,19 @@ end
 
 -- Sends text, and says whether the game took it
 local function Send(text)
+    if BuffBot.MessagingLocked() then
+        BuffBot.debug("held on RAID until the messaging lockdown lifts:", text)
+        BuffBot.WaitForMessaging()
+        return false
+    end
     local result = select(-1, C_ChatInfo.SendAddonMessage(BuffBot.MESSAGE_PREFIX, text, "RAID"))
     BuffBot.debug("sent on RAID:", text, result ~= 0 and ("(failed: " .. tostring(result) .. ")") or "")
     return result == 0
 end
 
 local function ScheduleResend()
-    if resendPending or InCombatLockdown() then return end
+    -- A lockdown's end resends instead (BuffBot.WaitForMessaging)
+    if resendPending or InCombatLockdown() or BuffBot.MessagingLocked() then return end
     resendPending = true
     C_Timer.After(RESEND_DELAY, function()
         resendPending = false

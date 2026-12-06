@@ -17,6 +17,12 @@ function BuffBot.InPvP()
     return instanceType == "pvp" or instanceType == "arena"
 end
 
+-- Whether the game holds add-on messages back, as during a boss encounter.
+-- LibSpecialization checks it before every send on Forever.
+function BuffBot.MessagingLocked()
+    return C_ChatInfo.InChatMessagingLockdown ~= nil and C_ChatInfo.InChatMessagingLockdown() == true
+end
+
 -- Replaced by the saved config on ADDON_LOADED; empty until then so debug() works
 BuffBot.config = {}
 function BuffBot.debug(...)
