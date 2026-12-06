@@ -168,6 +168,10 @@ BuffBot.GroupRole = GroupRole
 local roleByGUID = {}
 local SEEN_FOR = 1800
 
+-- When a member's group role last changed, by GUID. Roles seen before
+-- that may belong to the build they swapped away from.
+local roleChangedAt = {}
+
 -- Roles members announced for themselves, by GUID (RoleSharing.lua)
 local announcedByGUID = {}
 
@@ -195,6 +199,7 @@ function BuffBot.StoreSeenRole(guid, role, source, age)
     local at = GetTime() - age
     local kept = roleByGUID[guid]
     if kept and kept.at > at then return end
+    if roleChangedAt[guid] and roleChangedAt[guid] > at then return end
     roleByGUID[guid] = { role = role, source = source, at = at, shared = true }
 end
 
@@ -433,6 +438,25 @@ function BuffBot.ResetInspectTries(guid)
     BuffBot.StartInspecting()
 end
 
+-- A member's group role changed (ROLE_CHANGED_INFORM gives their name).
+-- Forever sets it from the build on a dual spec swap between healer or tank
+-- and damage, so the role seen before may be stale: drop it, and inspect
+-- them again unless the new group role places them. A swap between two
+-- damage builds sends nothing; the seen role's expiry covers that.
+function BuffBot.GroupRoleChanged(name)
+    if not IsInRaid() then return end
+    for i = 1, GetNumGroupMembers() do
+        local unit = "raid" .. i
+        local guid = UnitGUID(unit)
+        if guid and GetUnitName(unit, true) == name and not UnitIsUnit(unit, "player") then
+            roleByGUID[guid] = nil
+            roleChangedAt[guid] = GetTime()
+            BuffBot.ResetInspectTries(guid)
+            return
+        end
+    end
+end
+
 -- How many members are waiting to be inspected
 function BuffBot.InspectsWaiting()
     if not IsInRaid() then return 0 end
@@ -451,6 +475,9 @@ function BuffBot.UpdateRoles()
     end
     for guid in pairs(tries) do
         if not present[guid] then tries[guid] = nil end
+    end
+    for guid in pairs(roleChangedAt) do
+        if not present[guid] then roleChangedAt[guid] = nil end
     end
     BuffBot.StartInspecting()
 end

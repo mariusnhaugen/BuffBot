@@ -439,6 +439,56 @@ describe("roles", function()
             assert.same({ "melee", "inspect" }, { h.ns.RoleOf("raid2") })
         end)
 
+        it("inspects a member again when their group role changes, as on a dual spec swap", function()
+            local h = raidOf({ { class = "DRUID", name = "Fay Nus", learned = { "Swiftmend" } } })
+            h.state:advance(1.5)
+            ready(h, "raid2")
+            assert.same({ "healer", "inspect" }, { h.ns.RoleOf("raid2") })
+            -- They swap to a Feral build, and Forever sets their group role
+            h.state.members.raid2.learned = { "Shifting Power" }
+            h:fire("ROLE_CHANGED_INFORM", "Fay Nus", "Fay Nus", "HEALER", "DAMAGER")
+            assert.same({ "healer", "class" }, { h.ns.RoleOf("raid2") })
+            h.state:advance(1.5)
+            assert.same({ "raid2", "raid2" }, h.state.inspects)
+            ready(h, "raid2")
+            assert.same({ "melee", "inspect" }, { h.ns.RoleOf("raid2") })
+        end)
+
+        it("inspects again after a role change even a member whose talents matched nothing", function()
+            local h = raidOf({ { class = "DRUID", name = "Fay Nus", learned = { "Thorns" } } })
+            h.state:advance(1.5)
+            ready(h, "raid2")
+            assert.equal(0, h.ns.InspectsWaiting())
+            h:fire("ROLE_CHANGED_INFORM", "Fay Nus", "Fay Nus", "DAMAGER", "HEALER")
+            h.state.members.raid2.combatRole = "HEALER"
+            -- The new group role places them, so there's nothing to inspect
+            assert.same({ "healer", "group" }, { h.ns.RoleOf("raid2") })
+            assert.equal(0, h.ns.InspectsWaiting())
+            h.state.members.raid2.combatRole = "DAMAGER"
+            assert.equal(1, h.ns.InspectsWaiting())
+        end)
+
+        it("refuses a shared role seen before the member's role changed", function()
+            local h = raidOf({ { class = "DRUID", name = "Fay Nus", learned = { "Swiftmend" } } })
+            h.state:advance(10)
+            h:fire("ROLE_CHANGED_INFORM", "Fay Nus", "Fay Nus", "HEALER", "DAMAGER")
+            local guid = h.env.UnitGUID("raid2")
+            h.ns.StoreSeenRole(guid, "healer", "inspect", 5)
+            assert.same({ "healer", "class" }, { h.ns.RoleOf("raid2") })
+            h.state:advance(5)
+            h.ns.StoreSeenRole(guid, "melee", "inspect", 1)
+            assert.same({ "melee", "shared" }, { h.ns.RoleOf("raid2") })
+        end)
+
+        it("leaves the player and unknown names alone when a role changes", function()
+            local h = raidOf({ { class = "DRUID", name = "Fay Nus", learned = { "Swiftmend" } } })
+            h.state:advance(1.5)
+            ready(h, "raid2")
+            h:fire("ROLE_CHANGED_INFORM", "Someone Else", "Someone Else", "HEALER", "DAMAGER")
+            h:fire("ROLE_CHANGED_INFORM", h.state.playerName, h.state.playerName, "DAMAGER", "TANK")
+            assert.same({ "healer", "inspect" }, { h.ns.RoleOf("raid2") })
+        end)
+
         it("reads the answer for the member inspected, even after the roster moves them", function()
             local cat = { class = "DRUID", name = "Cat", learned = { "Shifting Power" } }
             local shield = { class = "PALADIN", name = "Shield", learned = { "Holy Shield" } }

@@ -57,6 +57,11 @@ function events:PLAYER_ROLES_ASSIGNED()
     BuffBot.UpdateClassBuffList()
 end
 
+-- A member's group role changed, which Forever does on a dual spec swap
+function events:ROLE_CHANGED_INFORM(changedName)
+    BuffBot.GroupRoleChanged(changedName)
+end
+
 function events:GROUP_LEFT()
     BuffBot.UpdateClassBuffList()
 end
@@ -210,6 +215,7 @@ events:RegisterEvent("CHAT_MSG_ADDON")
 events:RegisterEvent("GROUP_ROSTER_UPDATE")
 events:RegisterEvent("GROUP_LEFT")
 events:RegisterEvent("PLAYER_ROLES_ASSIGNED")
+events:RegisterEvent("ROLE_CHANGED_INFORM")
 events:RegisterEvent("UNIT_CONNECTION")
 events:RegisterEvent("INSPECT_READY")
 

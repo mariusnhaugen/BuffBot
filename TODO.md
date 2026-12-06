@@ -66,7 +66,7 @@ commit.
   role, source (manual, mark, aura, Inspect, class default) and blessing,
   and a dropdown or click to set the role (saved to the manual list) or
   clear it. Maybe also re-inspect a member or drop their cached result,
-  since another member's spec swap can't be seen (TODO 32).
+  since a swap between two damage builds can't be seen (TODO 32).
 
 ### Role detection
 
@@ -116,15 +116,9 @@ commit.
   useful. The icon dims along with the blue tint when out of mana or rage
   instead.
 
-- **Catching another member's spec swap (32).** Nothing shows it for
-  members without BuffBot: `PLAYER_SPECIALIZATION_CHANGED` fires for them
-  only on joining, and the swap is no `UNIT_SPELLCAST_SUCCEEDED`
-  (2026-12-06). BuffBot users
-  announce their swap (2.8); everyone else's seen role expires after 30
-  minutes.
-
 ## Done
 
+- [x] 32. Stale roles after a spec swap, for members without BuffBot (2.8): Forever sets a member's group role from the build on a swap between healer or tank and damage, and `ROLE_CHANGED_INFORM` drops their seen role and inspects them again. A swap between two damage builds (Feral to Balance, Enhancement to Elemental) sends nothing and waits out the 30-minute expiry. Probe: "Another member's spec swap" in TESTING.md
 - [x] 40. Roles from talents (2.8): signature talents (`SIGNATURES` in `Roles.lua`) replace points per tree, which Forever can't read, for the player (`IsPlayerSpell`) and by Inspect (`C_Traits`, config -1). Rejected: an own-role dropdown, since the talents answer it
 - [x] 33 and 37. Shared roles (2.8): hybrids running BuffBot announce their role from signature talents (`IsPlayerSpell`), on joining, after a spec swap, and when a Paladin asks; Paladins share roles seen from auras and Inspect, so they agree and only one inspects each member. `/bb role` lasts until logging out. Signature IDs to check: "Signature talents" in TESTING.md
 
