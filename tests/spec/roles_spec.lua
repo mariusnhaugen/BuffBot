@@ -357,6 +357,15 @@ describe("roles", function()
             assert.same({ "healer", "class" }, { h.ns.RoleOf("raid3") })
         end)
 
+        it("counts nobody waiting when the player doesn't inspect", function()
+            local druid = Addon.load({ class = "DRUID" })
+            druid:joinRaid({ { class = "SHAMAN" } })
+            druid:settle()
+            druid.state:advance(5)
+            assert.same({}, druid.state.inspects)
+            assert.equal(0, druid.ns.InspectsWaiting())
+        end)
+
         it("leaves classes with one role and members already placed alone", function()
             local h = raidOf({ { class = "MAGE" }, { class = "DRUID", mainTank = true }, { class = "DRUID", name = "Cat" } },
                 { saved = { ROLES = { Cat = "melee" } } })

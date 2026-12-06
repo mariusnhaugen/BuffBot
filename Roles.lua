@@ -334,14 +334,19 @@ local function AnyMainTank()
 end
 
 -- Inspecting only matters to a Paladin buffing the raid whose blessings
--- depend on role: anything but Kings' slot, or alone. Never in combat, and
--- never while the player has the Inspect window open.
-local function MayInspect()
+-- depend on role: anything but Kings' slot, or alone
+local function Inspects()
     if BuffBot.playerclass ~= "PALADIN" or not IsInRaid() or not BuffBot.config.GROUP_BUFFING
-        or BuffBot.InPvP() or InCombatLockdown() then
+        or BuffBot.InPvP() then
         return false
     end
-    if BuffBot.Coordinating() and BuffBot.MySlot() == "K" then return false end
+    return not (BuffBot.Coordinating() and BuffBot.MySlot() == "K")
+end
+
+-- Whether the queue may inspect now: Inspects, and not in combat, while a
+-- hello settles or while the player has the Inspect window open
+local function MayInspect()
+    if not Inspects() or InCombatLockdown() then return false end
     -- A hello's answers bring the roles the other Paladins have seen
     if BuffBot.BlessingsOnHold() then return false end
     -- /bb debug talents is waiting on an inspect of its own
@@ -457,9 +462,10 @@ function BuffBot.GroupRoleChanged(name)
     end
 end
 
--- How many members are waiting to be inspected
+-- How many members are waiting to be inspected; none when the player
+-- doesn't inspect at all (not a Paladin buffing the raid, or in Kings' slot)
 function BuffBot.InspectsWaiting()
-    if not IsInRaid() then return 0 end
+    if not Inspects() then return 0 end
     return #Waiting()
 end
 
