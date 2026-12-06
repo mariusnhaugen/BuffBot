@@ -335,8 +335,7 @@ describe("roles", function()
 
         it("tells an inspected Feral cat from a bear by Shredding Attacks", function()
             local h = raidOf({
-                { class = "DRUID", name = "Cat", learned = { "Shredding Attacks" }, ranks = { ["Shredding Attacks"] = 3 },
-                    talents = { 0, 31, 0 } },
+                { class = "DRUID", name = "Cat", learned = { "Shredding Attacks" }, talents = { 0, 31, 0 } },
                 { class = "DRUID", name = "Bear", learned = { "Thorns" }, talents = { 0, 31, 0 } },
             })
             h.state:advance(1.5)
@@ -624,6 +623,7 @@ describe("roles", function()
         it("comes from signature talents, first match first", function()
             assert.same({ "caster", "talents" }, own("DRUID", { "Eclipse" }))
             assert.same({ "tank", "talents" }, own("DRUID", { "Primal Bite", "Shifting Power" }))
+            assert.same({ "melee", "talents" }, own("DRUID", { "Shredding Attacks", "Primal Bite" }))
             assert.same({ "melee", "talents" }, own("DRUID", { "Shifting Power" }))
             assert.same({ "melee", "talents" }, own("SHAMAN", { "Stormstrike" }))
             assert.same({ "melee", "talents" }, own("SHAMAN", { "Mental Dexterity" }))
@@ -687,20 +687,10 @@ describe("roles", function()
             assert.same({ "healer", "class" }, { h.ns.RoleOf("player") })
         end)
 
-        it("is a bear for a Feral Druid without Shredding Attacks at 3/3", function()
+        it("is a bear for a Feral Druid by points, without a signature talent", function()
             local h = Addon.load({ class = "DRUID" })
             h.state.talents = { 0, 31, 5 }
-            h.state.ownTalents = { "Shredding Attacks" }
-            h.state.ownRanks = { ["Shredding Attacks"] = 2 }
             assert.same({ "tank", "talents" }, { h.ns.RoleOf("player") })
-        end)
-
-        it("is a cat for a Feral Druid with Shredding Attacks at 3/3", function()
-            local h = Addon.load({ class = "DRUID" })
-            h.state.talents = { 0, 31, 5 }
-            h.state.ownTalents = { "Shredding Attacks" }
-            h.state.ownRanks = { ["Shredding Attacks"] = 3 }
-            assert.same({ "melee", "talents" }, { h.ns.RoleOf("player") })
         end)
 
         it("is melee for a Warrior with Arms and Fury tied, both melee", function()

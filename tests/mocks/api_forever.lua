@@ -278,13 +278,10 @@ return function(state, env)
             for i = 1, #talents do table.insert(nodes, i) end
             return nodes
         end,
-        -- Rank 1, or the rank in state.ownRanks or the inspected member's
-        -- member.ranks, by English name
         GetNodeInfo = function(config, node)
             local talents = inspectedTalents(config)
             if not talents or not talents[node] then return nil end
-            local ranks = config == 1 and state.ownRanks or config == -1 and state.inspected and state.inspected.ranks
-            return { activeEntry = { entryID = node }, currentRank = (ranks or {})[talents[node]] or 1 }
+            return { activeEntry = { entryID = node }, currentRank = 1 }
         end,
         GetEntryInfo = function(config, entry)
             if not inspectedTalents(config) then return nil end
