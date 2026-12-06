@@ -1,13 +1,11 @@
 # BuffBot
 
-## 2.8.0 (unreleased draft)
+## 2.8.0 
 
-- Roles from talents: BuffBot now works out your role from talents only that role takes (e.g. Eclipse for Balance, Primal Bite for bears, Stormstrike for Enhancement, Oath of Light for Holy), since Forever doesn't report talent trees.
-- Shared roles: Druids, Shamans, Paladins and Warriors running BuffBot tell the group their role, in raids and parties, so Paladins bless them right without inspecting. A Feral or Enhancement BuffBot user in a party now gets Might instead of Wisdom.
-- Paladins: inspecting works again on Forever, and BuffBot Paladins share what they find, so they agree on everyone's role and only one of them inspects each player. No more hybrids skipped because two Paladins disagreed on their role.
-- Roles found by inspecting are checked again when someone swaps between a healing or tanking build and a damage one, and otherwise after 30 minutes.
-- `/bb role` overrides now last until you log out, so a fix for one raid doesn't stick around.
-- New `/bb debug talents` and `/bb debug messaging`: print the talents BuffBot reads your role from (and, with someone targeted, theirs), and the role messages it sends and hears. Handy for bug reports.
+- Roles from talents: BuffBot now works out your role from signature talents (e.g. Primal Bite for bears, Stormstrike for Enhancement). This will get more accurate over time probably maybe.
+- Shared roles: Hybrids running BuffBot tell the group their role, so Paladins know what blessings they want. Cats or Enhancement players now ask for Might.
+- Paladins: Inspecting is fully implemented so roles no longer rely solely on class defaults and group roles. Paladins automatically share what they find with the group.
+- `/bb role` overrides now clear on logout.
 
 ## 2.7.3
 
