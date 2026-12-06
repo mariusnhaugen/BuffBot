@@ -480,8 +480,8 @@ describe("coordination messages", function()
                 "Not on BuffBot: Old School",
                 "tank: Tor Stone (mark)",
                 "melee: Cat Paw (manual)",
-                "caster: Jaina Frost",
-                "healer: Tester, Ann Peer, Bob Peer, Old School, Rain Song",
+                "caster: Jaina Frost (default)",
+                "healer: Tester (default), Ann Peer (default), Bob Peer (default), Old School (default), Rain Song (default)",
                 "4 waiting for Inspect.",
             }, h.state.printed)
         end)

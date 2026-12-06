@@ -383,7 +383,7 @@ Out-of-range members are skipped, not waited on.
   ("reserve" for `-`, "alone" when no other BuffBot Paladin is there),
   "Not on BuffBot: …" for Paladins with no messages, one line per role
   listing members with their source ("melee: Cat Paw (manual), Tor
-  (aura)"; none for the class default), and "N waiting for Inspect.".
+  (aura)", "Jaina Frost (default)" for the class default), and "N waiting for Inspect.".
 - **`/bb debug`:** also prints every message sent and received.
 
 ## Inspect queue

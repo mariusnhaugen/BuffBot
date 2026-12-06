@@ -392,7 +392,7 @@ end
 local ROLE_ORDER = { "tank", "melee", "ranged", "caster", "healer" }
 
 -- /bb raid: who gives which blessing, the Paladins outside BuffBot, and every
--- member's role with where it came from (none for the class default)
+-- member's role with where it came from ("default" for the class default)
 function BuffBot.RaidCommand()
     if not IsInRaid() then return print("BuffBot: not in a raid.") end
     local me = Me()
@@ -416,7 +416,7 @@ function BuffBot.RaidCommand()
         local role, source = BuffBot.RoleOf(unit)
         if name and role then
             byRole[role] = byRole[role] or {}
-            table.insert(byRole[role], source == "class" and name or (name .. " (" .. source .. ")"))
+            table.insert(byRole[role], name .. " (" .. (source == "class" and "default" or source) .. ")")
         end
     end
     if active and #outsiders > 0 then
