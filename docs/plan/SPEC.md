@@ -111,7 +111,8 @@ Feral, Enhancement and Ret are melee; Balance and Elemental are caster.
    from their signature talents (see "Shared roles"). Raids and parties.
    For yourself, your own role in its place: signature talents, then the
    talent tree with the most points (`C_Traits` groups; trees of different
-   roles tied give nothing).
+   roles tied give nothing). Feral is a bear unless Shredding Attacks has
+   all 3 ranks, then a cat, as LibSpecialization tells them apart.
 4. Seen: talent auras (Moonkin Form, or Moonkin Aura from that Druid →
    caster; Leader of the Pack with `sourceUnit` = that Druid → melee), or
    Inspect, the player's own or shared by another BuffBot Paladin

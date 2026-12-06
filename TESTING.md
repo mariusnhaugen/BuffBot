@@ -323,6 +323,7 @@ For 2.5 (raid coordination, `docs/plan/SPEC.md`). Run in a raid unless noted; Gr
 - [ ] Offline members: `UNIT_CONNECTION` fires with the raid unit when a member goes offline and comes back
 - [ ] Main tank: `GetPartyAssignment("MAINTANK", unit)` is true after marking a member from the raid frame
 - [ ] Raid roster: `GetRaidRosterInfo(i)` gives the right subgroup, class and `online`; does `combatRole` (12th return) or `UnitGroupRolesAssigned(unit)` ever return `TANK` or `HEALER`?
+- [ ] Feral cat or bear by points: a Feral Druid without Primal Bite or Shifting Power reads as tank, or melee with Shredding Attacks 3/3. `/bb debug talents` on them (or targeting them) should show `Shredding Attacks at 3/3` for a cat; `at 0/3` with the talent taken means the tree doesn't give spell 16966 or its rank
 - [x] Specs: one spec per class, so no; `GetTalentTabInfo` is nil. Points per tree come from `C_Traits` groups instead ([result](PROBE_RESULTS.md#points-per-talent-tree))
 - [ ] Talent-only auras: Moonkin Form (and its aura on the party) only comes from the Balance talent, and Leader of the Pack only from the Feral talent, with `sourceUnit` being that Druid
 - [ ] Greater Blessings: they cover every raid member of the target's class (not just the subgroup), reach 40 yd, last 60 minutes, and replace the same Paladin's single blessing on that class

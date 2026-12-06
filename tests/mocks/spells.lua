@@ -84,6 +84,7 @@ local byName = {
     ["Eclipse"] = 408248,
     ["Primal Bite"] = 407995,
     ["Shifting Power"] = 1322605,
+    ["Shredding Attacks"] = 16966,
     ["Swiftmend"] = 18562,
     ["Lightning Mastery"] = 16166,
     ["Stormstrike"] = 17364,

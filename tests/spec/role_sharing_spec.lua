@@ -343,8 +343,19 @@ describe("shared roles", function()
             h.state.talents = { 5, 0, 31 }
             h:slash("debug talents")
             assert.is_true(h:printed(
-                "Points per tree: Balance (caster) 5, Feral (melee) 0, Restoration (healer) 31; most gives healer"))
+                "Points per tree: Balance (caster) 5, Feral (tank) 0, Restoration (healer) 31; most gives healer"
+                .. ", Feral is melee with Shredding Attacks at 0/3"))
             assert.is_true(h:printed("Your role: healer (talents)"))
+        end)
+
+        it("/bb debug talents shows a cat by Shredding Attacks", function()
+            local h = client("DRUID", {})
+            h.state.talents = { 0, 31, 5 }
+            h.state.ownTalents = { "Shredding Attacks" }
+            h.state.ownRanks = { ["Shredding Attacks"] = 3 }
+            h:slash("debug talents")
+            assert.is_true(h:printed("Feral (melee) 31, Restoration (healer) 5; most gives melee"
+                .. ", Feral is melee with Shredding Attacks at 3/3"))
         end)
 
         it("/bb debug talents lists every talent taken with its ID", function()

@@ -333,6 +333,20 @@ describe("roles", function()
             assert.same({ "caster", "inspect" }, { h.ns.RoleOf("raid2") })
         end)
 
+        it("tells an inspected Feral cat from a bear by Shredding Attacks", function()
+            local h = raidOf({
+                { class = "DRUID", name = "Cat", learned = { "Shredding Attacks" }, ranks = { ["Shredding Attacks"] = 3 },
+                    talents = { 0, 31, 0 } },
+                { class = "DRUID", name = "Bear", learned = { "Thorns" }, talents = { 0, 31, 0 } },
+            })
+            h.state:advance(1.5)
+            ready(h, "raid2")
+            h.state:advance(1.5)
+            ready(h, "raid3")
+            assert.same({ "melee", "inspect" }, { h.ns.RoleOf("raid2") })
+            assert.same({ "tank", "inspect" }, { h.ns.RoleOf("raid3") })
+        end)
+
         it("matches signature talents before the points", function()
             local h = raidOf({ { class = "PALADIN", learned = { "Repentance" }, talents = { 30, 0, 21 } } })
             h.state:advance(1.5)
@@ -671,6 +685,22 @@ describe("roles", function()
             local h = Addon.load({ class = "SHAMAN" })
             h.state.talents = { 20, 20, 5 }
             assert.same({ "healer", "class" }, { h.ns.RoleOf("player") })
+        end)
+
+        it("is a bear for a Feral Druid without Shredding Attacks at 3/3", function()
+            local h = Addon.load({ class = "DRUID" })
+            h.state.talents = { 0, 31, 5 }
+            h.state.ownTalents = { "Shredding Attacks" }
+            h.state.ownRanks = { ["Shredding Attacks"] = 2 }
+            assert.same({ "tank", "talents" }, { h.ns.RoleOf("player") })
+        end)
+
+        it("is a cat for a Feral Druid with Shredding Attacks at 3/3", function()
+            local h = Addon.load({ class = "DRUID" })
+            h.state.talents = { 0, 31, 5 }
+            h.state.ownTalents = { "Shredding Attacks" }
+            h.state.ownRanks = { ["Shredding Attacks"] = 3 }
+            assert.same({ "melee", "talents" }, { h.ns.RoleOf("player") })
         end)
 
         it("is melee for a Warrior with Arms and Fury tied, both melee", function()
