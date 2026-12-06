@@ -125,7 +125,8 @@ try.
 
 Seen roles are kept in `roleByGUID[guid] = { role, source, at, shared }`
 for 30 minutes, then dropped, which puts the member back in the Inspect
-queue (TODO 32: a non-BuffBot member who swapped spec). Announced roles are
+queue. That is the only cover for a non-BuffBot member who swaps spec:
+the swap fires no event for other members (TODO 32). Announced roles are
 kept until the member sends another, clears it (`-`) or leaves. Until a
 result arrives, the class default applies. When a role changes, a blessing
 already up stays until due.
@@ -426,7 +427,7 @@ of the class (covered members become exceptions).
 
 - Parties keep 2.4 behaviour (roles in parties: TODO 31).
 - Salvation and Mass Salvation (TODO 30).
-- Respecs (TODO 32).
+- Seeing another member's respec: no event shows it (TODO 32).
 - PvP: maybe later, tested on live.
 - Combat log parsing (needs a probe; retail restricts it).
 - Sharing Inspect results over messages (trust problems, small gain).

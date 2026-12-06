@@ -65,8 +65,8 @@ commit.
   member. A window could list members by group or role, with each one's
   role, source (manual, mark, aura, Inspect, class default) and blessing,
   and a dropdown or click to set the role (saved to the manual list) or
-  clear it. Maybe also re-inspect a member or drop their cached result
-  (TODO 32).
+  clear it. Maybe also re-inspect a member or drop their cached result,
+  since another member's spec swap can't be seen (TODO 32).
 
 ### Role detection
 
@@ -85,11 +85,6 @@ commit.
     fill goes to them (3 Mages, a Priest and a Druid: the Druid tanks).
     Keep the tank and healer classes in a table, since Forever may change
     them.
-- 32. Stale roles after a respec, for members without BuffBot (BuffBot
-  users announce their swap, 2.8). Seen roles expire after 30 minutes.
-  `PLAYER_SPECIALIZATION_CHANGED` fires for other members on joining, so a
-  swap may drop their seen role and inspect them again; waits on the
-  rerun of "Another member's spec swap" in TESTING.md.
 - 50. Inspect in parties, for Feral Druids and Enhancement Shamans without
   BuffBot. BuffBot users announce their role (2.8), and in raids Inspect
   now reads talents against the same signature list (2.8). Parties still
@@ -120,6 +115,13 @@ commit.
 - **Button tooltip and cooldown swipe (19).** More distracting than
   useful. The icon dims along with the blue tint when out of mana or rage
   instead.
+
+- **Catching another member's spec swap (32).** Nothing shows it for
+  members without BuffBot: `PLAYER_SPECIALIZATION_CHANGED` fires for them
+  only on joining (Forever's dual spec doesn't change the spec ID), and
+  the swap is no `UNIT_SPELLCAST_SUCCEEDED` (2026-12-06). BuffBot users
+  announce their swap (2.8); everyone else's seen role expires after 30
+  minutes.
 
 ## Done
 
