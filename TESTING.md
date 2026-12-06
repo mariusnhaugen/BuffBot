@@ -114,7 +114,14 @@ Paladins read other members' talents from config -1 after Inspect (`InspectedTal
 
 Their signature talents should print with the IDs in the table (e.g. `1322605 Shifting Power`). Or just target them and run `/bb debug talents`: it inspects them and lists their class's signature talents with `TAKEN` or `no`, and the role they give. A multi-rank talent should print one ID whatever its rank. Then in a raid, `/bb debug` should show `role: <name> is <role> (Inspect)`.
 
-Result:
+Result (2026-12-02, 2026-12-06): Inspect matches Tidal Mastery, Nature's Swiftness, Stormstrike and Mental Dexterity (2026-12-02). `/bb debug talents` on a level 60 Retribution Paladin read 18 talents, Repentance and Seal of Command TAKEN, role melee. In a raid of four BuffBot Paladins, the queue waited for the hello to settle, asked once, read a Protection Paladin as tank and shared it (`BS:v1:<guid>=tank/i/0`); another 2.8 client inspected them too, which the random start (below) is meant to prevent. Note: with 2.7.3 and the dev build both enabled, every line shows twice and 2.7.3's own queue logs `is unknown (Inspect)`, since it still reads talent points.
+
+### Still to check in game (2.8)
+
+- **Role change:** in a raid, on a Paladin with only the dev build, set a hybrid without BuffBot (e.g. Fay Nus) to Tank, then to DPS. `/bb debug` should show `role: <name>'s group role changed; inspecting them again`, then `inspect: asking <name>`, and `/bb raid` their role with `(Inspect)`. Then the same with a real dual spec swap between a healing and a damage build. Result:
+- **Random start beside other Paladins:** in a raid with two or more 2.8 Paladins, a hybrid joins. Usually only one Paladin's `/bb debug` shows `inspect: asking <name>`; the others get its `BS` and don't inspect. Result:
+- **Two copies warning:** with BuffBot (2.7.3) and BuffBot (dev) both enabled, `/reload` prints "both BuffBot and BuffBot (dev) are enabled" once. Result:
+- **Slots with four Paladins:** `/bb raid` shows one holder each for Kings, Wisdom and Might, and the fourth as reserve (on 2026-12-06 two Paladins sent `BB:v1:W`, but one of them had both copies enabled). Result:
 
 ### Another member's spec swap (TODO 32)
 
