@@ -345,13 +345,18 @@ end
 
 -- Whether the queue may inspect now: Inspects, and not in combat, while a
 -- hello settles or while the player has the Inspect window open
+-- hello settles or while the player has the Inspect window open. When not,
+-- also the reason, for /bb debug.
 local function MayInspect()
-    if not Inspects() or InCombatLockdown() then return false end
+    -- Not a Paladin buffing the raid: nothing to report
+    if not Inspects() then return false end
+    if InCombatLockdown() then return false, "in combat" end
     -- A hello's answers bring the roles the other Paladins have seen
-    if BuffBot.BlessingsOnHold() then return false end
+    if BuffBot.BlessingsOnHold() then return false, "waiting for the other Paladins' answers" end
     -- /bb debug talents is waiting on an inspect of its own
-    if debugInspect then return false end
-    return not (InspectFrame and InspectFrame:IsShown())
+    if debugInspect then return false, "/bb debug talents is inspecting" end
+    if InspectFrame and InspectFrame:IsShown() then return false, "the Inspect window is open" end
+    return true
 end
 
 -- Raid members still waiting to be inspected: hybrids, and Warriors when
@@ -379,28 +384,54 @@ end
 -- One step of the queue: wait for an answer, or inspect the next member in
 -- range. Stops when nobody in range is left; the next roster change or the
 -- end of combat starts it again.
+-- The names of units, for /bb debug
+local function Names(units)
+    local names = {}
+    for _, unit in ipairs(units) do table.insert(names, BuffBot.NameOf(unit)) end
+    return table.concat(names, ", ")
+end
+
+-- Why the queue stopped with members still waiting, for /bb debug
+local function DebugStopped(reason)
+    if not reason then return end
+    local waiting = Waiting()
+    if #waiting > 0 then
+        BuffBot.debug("inspect: stopped, " .. reason .. "; waiting: " .. Names(waiting))
+    end
+end
+
 local function InspectStep()
     inspecting = false
-    if not MayInspect() then return StopInspect() end
+    local may, reason = MayInspect()
+    if not may then
+        DebugStopped(reason)
+        return StopInspect()
+    end
     if pending and GetTime() - pending.at < INSPECT_WAIT then
         inspecting = true
         return C_Timer.After(INSPECT_INTERVAL, InspectStep)
     end
+    if pending then BuffBot.debug("inspect: no answer in " .. INSPECT_WAIT .. " s") end
     StopInspect()
-    for _, unit in ipairs(Waiting()) do
+    local waiting = Waiting()
+    for _, unit in ipairs(waiting) do
         if CanInspect(unit) then
             local guid = UnitGUID(unit)
             tries[guid] = (tries[guid] or 0) + 1
             pending = { guid = guid, at = GetTime() }
             NotifyInspect(unit)
+            BuffBot.debug("inspect: asking " .. BuffBot.NameOf(unit) .. " (try " .. tries[guid] .. " of " .. INSPECT_TRIES .. ")")
             inspecting = true
             return C_Timer.After(INSPECT_INTERVAL, InspectStep)
         end
     end
+    DebugStopped("CanInspect is false for everyone")
 end
 
 function BuffBot.StartInspecting()
-    if inspecting or not MayInspect() then return end
+    if inspecting then return end
+    local may, reason = MayInspect()
+    if not may then return DebugStopped(reason) end
     inspecting = true
     C_Timer.After(INSPECT_INTERVAL, InspectStep)
 end
@@ -431,6 +462,8 @@ function BuffBot.InspectReady(guid)
             tries[guid] = INSPECT_TRIES
         end
         BuffBot.debug("role: " .. BuffBot.NameOf(unit) .. " is " .. (role or "unknown") .. " (Inspect)")
+    else
+        BuffBot.debug("inspect: answer came, but no talents could be read")
     end
     StopInspect()
     BuffBot.CheckPlayerBuffs()
@@ -454,6 +487,7 @@ function BuffBot.GroupRoleChanged(name)
         local unit = "raid" .. i
         local guid = UnitGUID(unit)
         if guid and GetUnitName(unit, true) == name and not UnitIsUnit(unit, "player") then
+            BuffBot.debug("role: " .. name .. "'s group role changed; inspecting them again")
             roleByGUID[guid] = nil
             roleChangedAt[guid] = GetTime()
             BuffBot.ResetInspectTries(guid)
