@@ -95,9 +95,21 @@ function events:PLAYER_UNGHOST()
     BuffBot.CastMissingTrackers()
 end
 
+-- CurseForge's copy and the dev build (deploy.sh) share globals and both
+-- answer every event and message, so only one should be enabled
+local OTHER_COPY = { BuffBot = "BuffBot_Dev", BuffBot_Dev = "BuffBot" }
+local function WarnTwoCopies()
+    local other = OTHER_COPY[addonName]
+    if other and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded(other) then
+        print("BuffBot: both BuffBot and BuffBot (dev) are enabled. Turn one of them off in the AddOns list.")
+    end
+end
+
 -- Zoning, which includes entering or leaving a battleground, where tracking
--- isn't cast and only the player is buffed
-function events:PLAYER_ENTERING_WORLD(isInitialLogin)
+-- isn't cast and only the player is buffed. A login or /reload also checks
+-- for a second copy of BuffBot.
+function events:PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
+    if isInitialLogin or isReloadingUi then WarnTwoCopies() end
     BuffBot.EnteredWorld(isInitialLogin)
     BuffBot.CheckPlayerBuffs()
     BuffBot.CastMissingTrackers()

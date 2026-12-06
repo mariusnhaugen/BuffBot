@@ -193,8 +193,12 @@ return function(state, env)
         env.LOCALIZED_CLASS_NAMES_MALE[class] = "Class " .. class
     end
 
-    -- Reads "## Field: value" lines from the addon's TOC
+    -- Reads "## Field: value" lines from the addon's TOC. Other add-ons are
+    -- loaded when state.loadedAddOns names them.
     env.C_AddOns = {
+        IsAddOnLoaded = function(addon)
+            return (state.loadedAddOns or {})[addon] == true
+        end,
         GetAddOnMetadata = function(addon, field)
             for line in io.lines(addon .. ".toc") do
                 local key, value = line:gsub("\r$", ""):match("^##%s*(.-):%s*(.-)%s*$")

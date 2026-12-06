@@ -8,6 +8,29 @@ describe("event handling", function()
         return Addon.load(opts)
     end
 
+    describe("a second copy of BuffBot", function()
+        local WARNING = "BuffBot: both BuffBot and BuffBot (dev) are enabled. Turn one of them off in the AddOns list."
+
+        it("is warned about on logging in and on a reload", function()
+            for _, args in ipairs({ { true, false }, { false, true } }) do
+                local h = mage()
+                h.state.loadedAddOns = { BuffBot_Dev = true }
+                h:fire("PLAYER_ENTERING_WORLD", args[1], args[2])
+                assert.is_true(h:printed(WARNING))
+            end
+        end)
+
+        it("isn't warned about on zoning, or when only one copy is enabled", function()
+            local zoning = mage()
+            zoning.state.loadedAddOns = { BuffBot_Dev = true }
+            zoning:fire("PLAYER_ENTERING_WORLD", false, false)
+            assert.is_false(zoning:printed(WARNING))
+            local alone = mage()
+            alone:fire("PLAYER_ENTERING_WORLD", true, false)
+            assert.is_false(alone:printed(WARNING))
+        end)
+    end)
+
     -- Wearing Ice Armor, with Arcane Intellect to cast and Dampen Magic
     -- learned behind the list's back: only a rebuilt list picks it up
     local function armored(inRaid)
