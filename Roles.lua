@@ -266,6 +266,10 @@ end
 local INSPECT_INTERVAL = 1.5 -- seconds between inspects
 local INSPECT_WAIT = 5 -- seconds to wait for INSPECT_READY before moving on
 local INSPECT_TRIES = 3 -- inspects per member before giving up for the session
+-- With other BuffBot Paladins, the queue starts up to this many seconds
+-- later at random, so one of them usually inspects and shares the result
+-- before the others start
+local INSPECT_SPREAD = 3
 
 -- The talent config Inspect fills in, read like the player's own
 -- (TESTING.md "Talents through C_Traits")
@@ -433,7 +437,8 @@ function BuffBot.StartInspecting()
     local may, reason = MayInspect()
     if not may then return DebugStopped(reason) end
     inspecting = true
-    C_Timer.After(INSPECT_INTERVAL, InspectStep)
+    local spread = BuffBot.Coordinating() and math.random() * INSPECT_SPREAD or 0
+    C_Timer.After(INSPECT_INTERVAL + spread, InspectStep)
 end
 
 -- The raid unit with this GUID now, or nil once they've left

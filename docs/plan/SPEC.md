@@ -389,24 +389,28 @@ Out-of-range members are skipped, not waited on.
 ## Inspect queue
 
 `CanInspect` → `NotifyInspect` → `INSPECT_READY` (match the GUID, then find
-the member's unit by it, since the roster may have moved them) →
-`GetInspectSpecialization(unit)` if it returns a spec on Forever, otherwise
-`GetTalentTabInfo(tab, true)` (most points = spec) → `ClearInspectPlayer`.
-About 28 yd, one at a time, ~1 per 1.5 s. Runs only when **all** hold:
-- you're a Paladin in a raid;
+the member's unit by it, since the roster may have moved them) → their
+talents from `C_Traits` config -1, matched against the signature talents →
+`ClearInspectPlayer`. Any range (probe, 2026-11-25), one at a time, ~1 per
+1.5 s. With other BuffBot Paladins in the raid, the queue starts 0–3 s
+later at random, so one of them usually inspects a newcomer and shares the
+result (`BS`) before the others start. Runs only when **all** hold:
+- you're a Paladin buffing the raid, outside PvP;
 - your slot depends on role (anything but K), or you're the raid's only
   BuffBot Paladin;
-- out of combat;
-- `InspectFrame` isn't shown;
-- the member is a hybrid left unknown by the cheaper layers.
+- out of combat, and not while a hello settles;
+- `InspectFrame` isn't shown, and `/bb debug talents` isn't inspecting;
+- the member is a hybrid (or a Warrior with nobody marked main tank) left
+  on the class default.
 
-Out-of-range members are skipped and retried on the next pass: the queue
-stops when nobody in range is left, and starts again on the next roster
-change or at the end of combat. An inspect gets 5 s for its
-`INSPECT_READY`; a member is tried at most 3 times per session. Answers to
-other inspects (the player's own, other add-ons') are ignored. Spec IDs map
-to roles by the standard IDs (e.g. Druid 102 Balance, 103 Feral, 104
-Guardian, 105 Restoration). Results stay local.
+Members `CanInspect` refuses are skipped: the queue stops when nobody it
+can inspect is left, and starts again on the next roster change or at the
+end of combat. An inspect gets 5 s for its `INSPECT_READY`; a member is
+tried at most 3 times, or once when their talents are read and match
+nothing, until their seen role expires or their group role changes.
+Answers to other inspects (the player's own, other add-ons') are ignored.
+`/bb debug` prints each inspect asked, an answer that didn't come or had no
+talents, and why the queue stopped with members waiting.
 
 ## Settings
 

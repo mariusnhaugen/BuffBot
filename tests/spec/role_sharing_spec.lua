@@ -181,9 +181,11 @@ describe("shared roles", function()
 
     describe("seen roles", function()
         -- The player holds Might/Wisdom next to Ann Peer's Kings, with an
-        -- unknown Druid to inspect
-        local function slotted(names)
+        -- unknown Druid to inspect. random, when given, is what math.random
+        -- gives: it picks the answer delays and when the queue starts.
+        local function slotted(names, random)
             local h = paladin()
+            if random then h.state.random = function() return random end end
             local members = {}
             for _, name in ipairs(names or { "Ann Peer" }) do table.insert(members, { class = "PALADIN", name = name }) end
             table.insert(members, { class = "DRUID", name = "Cat", learned = { "Shifting Power" } })
@@ -202,10 +204,28 @@ describe("shared roles", function()
         end
 
         it("go out to the other Paladins after an Inspect", function()
-            local h = slotted()
+            local h = slotted(nil, 0)
             inspectCat(h)
             assert.same({ "melee", "inspect" }, { h.ns.RoleOf("raid3") })
             assert.same({ "BS:v1:Player-Cat=melee/i/0" }, sentLike(h, "^BS"))
+        end)
+
+        it("wait a random delay before the first Inspect, so another Paladin's result can come first", function()
+            local h = slotted(nil, 0.5)
+            h.state:advance(2.9)
+            assert.same({}, h.state.inspects)
+            h:receive("Ann Peer", "BS:v1:Player-Cat=melee/i/0")
+            h.state:advance(5)
+            assert.same({}, h.state.inspects)
+            assert.same({ "melee", "shared" }, { h.ns.RoleOf("raid3") })
+        end)
+
+        it("are inspected after the random delay when nobody shares one", function()
+            local h = slotted(nil, 0.5)
+            h.state:advance(2.9)
+            assert.same({}, h.state.inspects)
+            h.state:advance(0.2)
+            assert.same({ "raid3" }, h.state.inspects)
         end)
 
         it("from another Paladin place the member and spare the Inspect", function()
@@ -281,7 +301,7 @@ describe("shared roles", function()
         end)
 
         it("expire after 30 minutes, and the member is inspected again", function()
-            local h = slotted()
+            local h = slotted(nil, 0)
             inspectCat(h)
             h.state.inspects = {}
             h.state:advance(1799)
