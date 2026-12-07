@@ -5,20 +5,7 @@ commit.
 
 ## Bugs
 
-- 47. Buffbot not properly hiding in battlegrounds/ not hiding when auras are unreadable (player report, 2026-11-15). Not the PvP guard:
-  `BuffBot.InPvP()` already limits BGs to self-buffs. Likely aura lookups
-  return nothing there (PvPMatch restriction), and `BuffBot.AurasUnreadable`
-  (`BuffBot.lua:31`) only checks combat and the encounter flag, so every
-  buff reads as missing. Probe: "Auras in battlegrounds" in TESTING.md (the
-  player has stopped doing BGs for now). If confirmed, also return true from
-  `AurasUnreadable` when `C_Secrets.ShouldAurasBeSecret()` is true, which
-  keeps the button quiet in BGs and closes the Map-restriction gap from the
-  Blackfathom Deeps probe. Add a spec with auras secret in a BG.
-  - Done ahead of the probe: `AurasUnreadable` also checks
-    `ShouldAurasBeSecret()`, with specs in `combat_spec.lua` and a
-    `/bb status` reason. Whether the flag alone covers combat and
-    encounters too: "Does `ShouldAurasBeSecret` cover every case?" in
-    TESTING.md.
+None open.
 
 ## Parked bugs
 
@@ -53,6 +40,45 @@ commit.
 ### Functionality
 
 - 48. Track camp buffs, and avoid overriding them, behind a setting.
+- 52. Treat Fire Shield as a thorns effect for Druids. Fire Shield is
+  stronger than Thorns, so Thorns can't go on a member who has it, and the
+  button shouldn't offer a cast that fails. Skip Thorns on a unit with Fire
+  Shield and show it in `/bb status` as Skipped, like the stronger scroll
+  check (41, `BuffBot.HasStrongerScroll` in `ClassBuffList.lua`). Thorns
+  comes back when Fire Shield drops. To check in game: the exact error
+  text, and whether every rank of Fire Shield blocks every rank of Thorns.
+- 53. Pet reminders. Remind classes with a pet to summon it when none is
+  out, quiet in combat and while mounted or dead. Warlocks with the Soul
+  Link talent also get a reminder to cast Soul Link while the pet is out
+  without it. Pets can't be buffed in
+  Forever (`BuffBot.lua`), so this only reminds; which pet to summon, and
+  whether the button casts it, is still to decide.
+- 54. Thorns on tanks, behind a setting (off by default). Today Thorns is
+  self-only: it isn't in `BuffBot.GroupBuffs` (`ClassBuffList.lua`). With
+  the setting on, a Druid's button also offers Thorns to members whose
+  role is tank (`RoleOf`: `/bb role`, main-tank mark, group role, announced
+  or seen role), in parties and raids, never in PvP. Respect Skip Thorns
+  (`IGNORE_THORNS`) and the Fire Shield check (52).
+- 55. Only the Druid with the most spell power Thorns the tanks (builds on
+  54). With several BuffBot Druids in a raid, all of them offering Thorns
+  on the same tanks wastes casts, and the strongest Thorns should win.
+  Druids would share their spell power over add-on messages, like the
+  Paladin slots (`Coordination.lua`), and the highest offers Thorns on the
+  tanks; ties go to the first by name. To decide: whether Thorns' damage
+  scales with spell power on Forever, whether one Druid takes every tank or
+  they split them, and whether a stronger Thorns from another Druid should
+  stop a weaker one from being offered.
+- 56. A setting for how early buffs are refreshed. Your own buffs come
+  back on the button when under 5 minutes and under 20% of their duration
+  are left (`timeLeft < 300` and `REMINDER_DURA_MULTIPLIER` 0.2 in
+  `BuffBot.lua`), and weapon buffs under 5 minutes (`300000` ms) or
+  `LOW_CHARGES` 10. A slider for the minutes, maybe 0 to 10 with 5 as the
+  default, would replace the fixed 300. 0 means no early refresh: a buff
+  only comes back once it drops off. Weapon buffs (imbues, poisons) follow
+  the same setting in place of their fixed 300000 ms. To decide: whether
+  the 20% cap stays (it keeps short buffs from showing for most of their
+  duration), and whether the low-charges check stays as it is or also
+  turns off at 0.
 ### User Interface
 - 18. Settings page cleanup. Show only the current class's settings. General UX. (Paladin prio is done: the Paladin Blessings page.)
 - 25. Size sliders for the icon and the text. The icon scales the 48px
@@ -118,6 +144,7 @@ commit.
 
 ## Done
 
+- [x] 47. Button not hiding in battlegrounds, where aura lookups come back empty: `AurasUnreadable` also checks `C_Secrets.ShouldAurasBeSecret()` (2.6.8, `d065acc`). Confirmed in battlegrounds by the developer (2026-12-07)
 - [x] 32. Stale roles after a spec swap, for members without BuffBot (2.8): Forever sets a member's group role from the build on a swap between healer or tank and damage, and `ROLE_CHANGED_INFORM` drops their seen role and inspects them again. A swap between two damage builds (Feral to Balance, Enhancement to Elemental) sends nothing and waits out the 30-minute expiry. Probe: "Another member's spec swap" in TESTING.md
 - [x] 40. Roles from talents (2.8): signature talents (`SIGNATURES` in `Roles.lua`) replace points per tree, which Forever can't read, for the player (`IsPlayerSpell`) and by Inspect (`C_Traits`, config -1). Rejected: an own-role dropdown, since the talents answer it
 - [x] 33 and 37. Shared roles (2.8): hybrids running BuffBot announce their role from signature talents (`IsPlayerSpell`), on joining, after a spec swap, and when a Paladin asks; Paladins share roles seen from auras and Inspect, so they agree and only one inspects each member. `/bb role` lasts until logging out. Signature IDs to check: "Signature talents" in TESTING.md

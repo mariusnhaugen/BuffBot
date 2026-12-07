@@ -245,7 +245,7 @@ Needs a raid, and for sharing, two to four Paladins on BuffBot 2.5 (`/bb debug` 
 - Roles: `/bb role <name> melee` on a Druid switches them to Might; a main-tank mark makes a tank; Moonkin Form and Leader of the Pack are picked up; Inspect fills in the rest without opening the Inspect window or fighting it.
 - Battlegrounds: only you are buffed.
 
-Result:
+Result: (2026-12-06, three Paladins in a raid) two Paladins split Kings and Might + Wisdom; a third joining split them into Kings, Might and Wisdom; one leaving merged them back to Kings and Might + Wisdom. Members with every blessing on their list from other Paladins get nothing more. The role signals all work. Before Inspect (2.8), a Paladin with no other signal fell back to the class default, healer, which was wrong for them; since Inspect, no wrong roles seen. Still to check: alone in a raid (Greater Blessings per class, singles, the button text), a `/reload` keeping your slot, and battlegrounds.
 
 ### Raid blessing handovers (2.5, at level 60)
 
@@ -260,7 +260,7 @@ Needs a raid with three BuffBot 2.5 Paladins (call them Ann, Bob and Cid, sorted
 
 No Lua errors throughout (`/console scriptErrors 1`).
 
-Result:
+Result: (2026-12-06, three Paladins, not the exact steps above) 5 passes: a third Paladin joining got a slot within seconds, without a `/reload`. 3 and 4 pass loosely: after a Paladin left and the slots merged back, nobody was offered a recast on members still wearing the leaver's blessing; Cid rejoining onto a blessing Bob put on meanwhile wasn't tried. 1 is half done: leaving the raid merged the slots, but turning off "Buff your group" (the `BB!` goodbye) wasn't tried. Still to check: 2 (needs a fourth Paladin) and 6.
 
 ### Group versions and reagents (at the level of the group buffs)
 
@@ -282,7 +282,7 @@ A Hunter in a BG got Trueshot Aura and Aspect of the Hawk offered while both wer
 
 Plus `/bb status`. Expected open world: `false 0 0 true true`. `true 2 ... false false` in the BG confirms it (fix: TODO 47). Lookups `true` in the BG means auras are readable and the self-buff check is wrong instead.
 
-Result:
+Result: (2026-12-07) the button stays quiet in battlegrounds with the `ShouldAurasBeSecret` check (TODO 47). The probe line itself wasn't run.
 
 ### Does `ShouldAurasBeSecret` cover every case?
 
