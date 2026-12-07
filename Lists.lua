@@ -97,13 +97,6 @@ BuffBot.TankButtons = {
         lit = { "Only when in Tank Spec", "Suggest when Improved Righteous Fury is talented. Click to always suggest." },
         greyed = { "Always suggest", "Click to only suggest in Tank Spec." },
     },
-    ["Thorns"] = {
-        class = "DRUID",
-        key = "THORNS_TANKS",
-        lit = { "On Tanks in groups",
-            "Only on tanks in instances. Includes yourself in open world. Click to only thorns yourself." },
-        greyed = { "Only on yourself", "Click to also put it on the group's tanks." },
-    },
 }
 
 function BuffBot.TankButtonLit(name)

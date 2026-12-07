@@ -454,7 +454,7 @@ function BuffBot.RegisterSettings()
     addHeader("Group")
 
     addCheckbox("GROUP_BUFFING", "Buff your group",
-        "Your party, or the whole raid, starting with your own subgroup. Skips classes a buff does nothing for. Uses the group version when 2 or more are missing and you have Reagent Economy or the reagent.")
+        "Your party, or the whole raid, starting with your own subgroup. Skips classes a buff does nothing for. Uses the group version when 2 or more are missing and you have Reagent Economy or the reagent. Druids also put Thorns on the group's tanks, and in dungeons and raids only on them, yourself included when you tank.")
 
     addHeader("Class Settings")
 

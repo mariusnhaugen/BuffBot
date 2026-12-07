@@ -433,8 +433,8 @@ end
 -- after the player's own buffs. The second result is true when a member in
 -- view is missing a buff out of range; the third lists buffs skipped for now,
 -- as "Buff (reason)".
--- Thorns on the group's tanks, with the tank button on Thorns in the Class
--- Buff Order (lit by default): entries in group order, and the tanks with a
+-- Thorns on the group's tanks, with Buff your group on: entries in group
+-- order, and the tanks with a
 -- stronger Fire Shield on the skipped list. True when a tank in view is
 -- missing it out of range. Never in PvP. A Thorns from another Druid counts
 -- until it drops off.

@@ -384,9 +384,10 @@ function BuffBot.RighteousFuryTalentOnly()
     return BuffBot.TankButtonLit("Righteous Fury")
 end
 
--- Thorns on the group's tanks too, and in a dungeon or raid only on them
+-- Thorns on the group's tanks too, and in a dungeon or raid only on them,
+-- whenever the player buffs the group, as Paladins give blessings
 function BuffBot.ThornsOnTanks()
-    return BuffBot.TankButtonLit("Thorns")
+    return BuffBot.config.GROUP_BUFFING == true
 end
 
 local function HasReagent(groupVersion)

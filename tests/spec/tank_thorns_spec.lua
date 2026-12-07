@@ -1,23 +1,21 @@
 local Addon = require("helpers.load_addon")
 
--- A Druid already wearing Mark of the Wild and Thorns, not buffing the group,
--- so only Thorns on tanks is left
+-- A Druid with only Thorns, already wearing it, so only Thorns on tanks is
+-- left. on: Buff your group, default on.
 local function druid(on)
-    local h = Addon.load({ class = "DRUID", known = { "Mark of the Wild", "Thorns" } })
-    h:setting("GROUP_BUFFING", false)
-    h:setting("THORNS_TANKS", on ~= false)
-    h:give("Mark of the Wild")
+    local h = Addon.load({ class = "DRUID", known = { "Thorns" } })
+    h:setting("GROUP_BUFFING", on ~= false)
     h:give("Thorns", { points = { 30 } })
     return h
 end
 
 describe("Thorns on tanks", function()
-    it("is on by default", function()
+    it("is on by default, with Buff your group", function()
         local h = Addon.load({ class = "DRUID", known = { "Thorns" } })
         assert.is_true(h.ns.ThornsOnTanks())
     end)
 
-    it("isn't offered with the tank button greyed", function()
+    it("isn't offered without Buff your group", function()
         local h = druid(false)
         h:joinParty({ { class = "WARRIOR", combatRole = "TANK" } })
         assert.is_nil(h:shown())
@@ -123,7 +121,7 @@ describe("Thorns on tanks", function()
             assert.same({ "Thorns" }, h:buffUp())
         end)
 
-        it("goes on the Druid in a dungeon with the tank button greyed", function()
+        it("goes on the Druid in a dungeon without Buff your group", function()
             local h = druid(false)
             h:remove("Thorns")
             h.state.instanceType = "party"

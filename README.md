@@ -71,7 +71,11 @@ a poison running low on charges counts as missing.
   for you, so pressing the button does nothing while the reminder shows. Off by
   default.
 - **Buff your group:** your party, or the whole raid starting with your own
-  subgroup. On by default.
+  subgroup. On by default. Druids also put Thorns on the group's tanks:
+  anyone set as tank with `/bb role`, marked main tank, set as tank in the
+  group, or seen tanking. In the open world on you and the tanks; in dungeons
+  and raids only on the tanks, you included when you tank. Skipped under a
+  stronger Fire Shield. Battlegrounds get it only on you.
 - **Mage armor / Mage armor in a raid:** Ice Armor (Frost Armor until Ice is
   learned) or Mage Armor, for outside a raid and in one. Ice Armor and Mage
   Armor by default. Only the armor picked for where you are counts.
@@ -96,14 +100,9 @@ hovering an entry and clicking its icon ignores it (a green + suggests it
 again), and the small reset button beside a list puts it back. Reset all resets the whole page.
 
 - **Class Buff Order:** the order the button casts your own buffs. Ignore one to
-  leave it out, such as Thorns or Dampen Magic. Two entries have a tank
-  button beside them, lit by default:
-  - **Righteous Fury:** only with Improved Righteous Fury. Greyed, always.
-  - **Thorns:** also on the group's tanks: anyone set as tank with `/bb role`,
-    marked main tank, set as tank in the group, or seen tanking. In the open
-    world on you and the tanks; in dungeons and raids only on the tanks, you
-    included when you tank. Skipped under a stronger Fire Shield. Greyed,
-    only on you. Battlegrounds always get it only on you.
+  leave it out, such as Thorns or Dampen Magic. Righteous Fury, for Paladin
+  tanks, has a tank button beside it: lit (the default), only with Improved
+  Righteous Fury; greyed, always.
 - **Paladin Blessings:** which blessing a Paladin gives each class, best
   first, in parties and solo. In a raid, the lists by role below decide
   instead. Keep those the same as the other BuffBot Paladins in your raid, or

@@ -313,41 +313,11 @@ describe("list pages", function()
         assert.is_truthy(list.rows[1].icon:GetTexture():find("QuestionMark"))
     end)
 
-    describe("Thorns' tank button", function()
-        local function thornsRow(list)
-            for _, row in ipairs(list.rows) do
-                if row.name == "Thorns" then return row end
-            end
+    it("gives Thorns no tank button: Buff your group decides", function()
+        local h = Addon.load({ class = "DRUID", known = { "Mark of the Wild", "Thorns" } })
+        for _, row in ipairs(listOf(h, "Class Buff Order", "cast", "DRUID").rows) do
+            assert.is_false(row.talent:IsShown())
         end
-
-        it("shows lit on Thorns' row only", function()
-            local h = Addon.load({ class = "DRUID", known = { "Mark of the Wild", "Thorns" } })
-            local list = listOf(h, "Class Buff Order", "cast", "DRUID")
-            for _, row in ipairs(list.rows) do
-                assert.equal(row.name == "Thorns", row.talent:IsShown())
-            end
-            assert.is_false(thornsRow(list).talent.icon:IsDesaturated())
-        end)
-
-        it("greys out to Thorns only on yourself, counts as an edit, and resets", function()
-            local h = Addon.load({ class = "DRUID", known = { "Mark of the Wild", "Thorns" } })
-            local list = listOf(h, "Class Buff Order", "cast", "DRUID")
-            local row = thornsRow(list)
-            row.talent:Click()
-            assert.is_false(h.ns.ThornsOnTanks())
-            assert.is_true(row.talent.icon:IsDesaturated())
-            assert.is_true(list.reset:IsShown())
-            list.reset:Click()
-            assert.is_true(h.ns.ThornsOnTanks())
-            assert.is_false(list.reset:IsShown())
-        end)
-
-        it("leaves Righteous Fury's alone", function()
-            local h = Addon.load({ class = "DRUID", known = { "Thorns" } })
-            thornsRow(listOf(h, "Class Buff Order", "cast", "DRUID")).talent:Click()
-            assert.is_true(h.ns.RighteousFuryTalentOnly())
-            assert.is_false(listOf(h, "Class Buff Order", "cast", "PALADIN").reset:IsShown())
-        end)
     end)
 
     describe("Righteous Fury's talent button", function()

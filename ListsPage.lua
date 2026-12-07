@@ -222,7 +222,7 @@ local function CreateOrderList(parent, kind, key, title, width, boxRows)
         end
 
         -- The tank button (BuffBot.TankButtons), while its entry is on:
-        -- Righteous Fury waiting for Improved Righteous Fury, or Thorns on tanks
+        -- Righteous Fury waiting for Improved Righteous Fury
         row.talent = CreateFrame("Button", nil, row)
         row.talent:SetSize(18, 18)
         row.talent:SetPoint("RIGHT", row.up, "LEFT", 2, 0)
