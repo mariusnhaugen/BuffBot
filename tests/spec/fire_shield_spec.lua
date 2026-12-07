@@ -35,9 +35,11 @@ describe("Fire Shield", function()
         assert.equal("Thorns", h:shown())
     end)
 
-    it("doesn't block on a tie", function()
+    it("needs to win by a point, since its own strength is an estimate", function()
         local h = druidWithThorns(36)
         fireShield(h, 36)
+        assert.is_nil(h:shown())
+        h:give("Fire Shield", { fromPlayer = false, points = { 35 } })
         assert.equal("Thorns", h:shown())
     end)
 
@@ -45,6 +47,31 @@ describe("Fire Shield", function()
         local h = druidWithThorns(40)
         fireShield(h, nil)
         assert.is_nil(h:shown())
+    end)
+
+    describe("with spell power", function()
+        -- Probed: 18 at 0 spell power, 22 with 64 (18 + 0.06 * 64 = 21.84)
+        local function druidAt(power, points)
+            local h = druid()
+            h.state.spellPower = power
+            h:give("Thorns", { points = { points } })
+            h:remove("Thorns")
+            return h
+        end
+
+        it("counts spell power put on since Thorns was seen", function()
+            local h = druidAt(0, 18)
+            h.state.spellPower = 64
+            fireShield(h, 20)
+            assert.equal("Thorns", h:shown())
+        end)
+
+        it("counts spell power taken off since Thorns was seen", function()
+            local h = druidAt(64, 22)
+            h.state.spellPower = 0
+            fireShield(h, 20)
+            assert.is_nil(h:shown())
+        end)
     end)
 
     it("brings Thorns back when it drops", function()

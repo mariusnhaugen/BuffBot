@@ -44,6 +44,7 @@ read_globals = {
     "C_Traits",
     "Constants",
     "GetInventoryItemID",
+    "GetSpellBonusDamage",
     "GetLocale",
     "GetMaxPlayerLevel",
     "GetNumGroupMembers",

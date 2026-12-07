@@ -184,6 +184,8 @@ Result: Thorns reports its damage too (`{ 18 }`). A tie is assumed not to block.
 
 Tooltip instead of the aura (2026-12-07, developer): could the description give the strength before the player's own Thorns has been seen? No. `C_Spell.GetSpellInfo("Thorns").spellID` is 9910 (the top rank, from the name), and its description said 19 while the aura said 18. With more spell power on, a recast aura said 22 and the description still 19: the description doesn't follow spell power, so it can't stand in for the aura.
 
+Spell power (2026-12-07, developer): Thorns no longer snapshots, it follows the caster's spell power live (a change after beta players swapped gear before casting it), and falls back to base damage if the caster isn't found or is far away. `GetSpellBonusDamage(4)` (nature) went from 0 to 64 with four items of 15, 15, 16 and 18 spell power, and Thorns from 18 to 22: 18 + 0.06 × 64 = 21.84, so 6% holds. BuffBot now works out the base (points − 0.06 × spell power) whenever the player's Thorns is up, and while it's down estimates it from the current spell power, so food, flasks, gear and buffs count. It offers Thorns only when the estimate beats Fire Shield by a point. Not covered: effects that change the damage without spell power. To check: a Druid with more spell power than when Thorns was last up is offered it over a Fire Shield between the two, and the cast lands.
+
 ### Weapon buffs with a fishing pole (2.6.9)
 
 With a fishing pole equipped, a Shaman shouldn't be offered an imbue and a Rogue shouldn't be offered poisons; `/bb status` lists them under Skipped as "fishing pole equipped". Swapping back to a weapon brings them back. The check reads the item's class and subclass:

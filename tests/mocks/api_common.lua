@@ -209,6 +209,10 @@ return function(state, env)
         return state.members[state:resolve(unit)]
     end
 
+    function env.GetSpellBonusDamage()
+        return state.spellPower
+    end
+
     function env.UnitClass(unit)
         local m = unit and member(unit)
         local class = m and m.class or state.class

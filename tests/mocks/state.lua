@@ -35,6 +35,7 @@ function State.new(class)
         taxi = false,
         instanceType = "none", -- "pvp" in a battleground
         casting = false, -- mid-cast, so a cast now fails
+        spellPower = 0, -- GetSpellBonusDamage, the same for every school
         gcdUntil = 0, -- time the global cooldown ends
         casts = {}, -- spell names from CastSpellByID, including failed casts
         mainHand = 2361, -- equipped main-hand item ID, nil for none

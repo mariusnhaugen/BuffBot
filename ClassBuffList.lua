@@ -151,43 +151,49 @@ function BuffBot.HasStrongerScroll(unit, buffString)
 end
 
 -- Effects of the same kind that block a buff when stronger: Fire Shield
--- beats a weaker Thorns ("A more powerful spell is active"). Both auras
--- report the damage they deal back in points[1], and both scale with spell
--- power (TESTING.md, "Fire Shield and Thorns"). A tie
--- doesn't block.
+-- beats a weaker Thorns ("A more powerful spell is active"); a tie doesn't
+-- block. Both auras report the damage they deal back in points[1], and both
+-- follow the caster's spell power live (TESTING.md, "Fire Shield and Thorns").
+-- school and coefficient give the player's own buff's spell power scaling:
+-- Thorns is 6% of nature spell power (GetSpellBonusDamage index 4).
 local BlockedBy = {
-    ["Thorns"] = { "Fire Shield" },
+    ["Thorns"] = { effects = { "Fire Shield" }, school = 4, coefficient = 0.06 },
 }
 
--- The strength of the player's own buff, last seen on the player. The buff
--- can't say how strong it would be before it's cast, so the last one stands
--- in, and it's kept fresh whenever the buff is up.
-local ownStrength = {}
+-- The base strength of the player's own buff, without spell power, worked out
+-- from the buff whenever it's up. It can't be read once the buff has dropped,
+-- so the strength it would have now is the base plus the current spell power's
+-- share. The tooltip can't stand in for it: it ignores spell power.
+local ownBase = {}
 
 local function Strength(aura)
     local amount = aura and aura.points and aura.points[1]
     if type(amount) == "number" then return amount end
 end
 
-local function NoteOwnStrength(buffString)
+-- How strong the player's own buff would be now, or nil before it's been seen
+local function OwnStrength(buffString, scaling)
+    local power = GetSpellBonusDamage(scaling.school) or 0
     local aura = C_UnitAuras.GetAuraDataBySpellName("player", BuffBot.SpellName(buffString))
     local amount = aura and aura.sourceUnit == "player" and Strength(aura)
-    if amount then ownStrength[buffString] = amount end
+    if amount then ownBase[buffString] = amount - scaling.coefficient * power end
+    local base = ownBase[buffString]
+    return base and base + scaling.coefficient * power
 end
 
--- The stronger effect on the unit that blocks the buff, or nil. With either
--- strength unknown, the effect blocks: a hidden cast costs less than one that
--- fails.
+-- The stronger effect on the unit that blocks the buff, or nil. The player's
+-- own strength is an estimate, and both amounts are rounded, so it has to win
+-- by a point. With either strength unknown, the effect blocks: a hidden cast
+-- costs less than one that fails.
 function BuffBot.BlockingEffect(unit, buffString)
-    local effects = BlockedBy[buffString]
-    if not effects then return nil end
-    NoteOwnStrength(buffString)
-    local own = ownStrength[buffString]
-    for _, effect in ipairs(effects) do
+    local blocked = BlockedBy[buffString]
+    if not blocked then return nil end
+    local own = OwnStrength(buffString, blocked)
+    for _, effect in ipairs(blocked.effects) do
         local aura = C_UnitAuras.GetAuraDataBySpellName(unit, BuffBot.SpellName(effect))
         if aura then
             local theirs = Strength(aura)
-            if not own or not theirs or theirs > own then return effect end
+            if not own or not theirs or own < theirs + 1 then return effect end
         end
     end
 end
