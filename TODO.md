@@ -51,7 +51,9 @@ None open.
   the setting on, a Druid's button also offers Thorns to members whose
   role is tank (`RoleOf`: `/bb role`, main-tank mark, group role, announced
   or seen role), in parties and raids, never in PvP. Respect Skip Thorns
-  (`IGNORE_THORNS`) and the Fire Shield check (52).
+  (`IGNORE_THORNS`) and the Fire Shield check (52). Thorns falls back to
+  base damage when its caster is far away, so a Druid far from the tank
+  leaves a weak one.
 - 55. Only the Druid with the most spell power Thorns the tanks (builds on
   54). With several BuffBot Druids in a raid, all of them offering Thorns
   on the same tanks wastes casts, and the strongest Thorns should win.
