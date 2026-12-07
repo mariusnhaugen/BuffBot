@@ -534,11 +534,13 @@ local function PartyRoles()
     for i = 1, GetNumSubgroupMembers() do table.insert(units, "party" .. i) end
     for _, unit in ipairs(units) do
         local role, source = BuffBot.RoleOf(unit)
-        if role and (source == "group" or source == "manual" or source == "announced") then
+        -- The player's talents only say something for a hybrid
+        local own = unit == "player" and source == "talents" and not BuffBot.HasSignatures()
+        if role and source ~= "class" and not own then
             table.insert(roles, BuffBot.NameOf(unit) .. " " .. role .. " (" .. source .. ")")
         end
     end
-    if #roles == 0 then return "none set, everyone follows their class" end
+    if #roles == 0 then return "none found, everyone follows their class" end
     return table.concat(roles, ", ")
 end
 
