@@ -221,8 +221,8 @@ local function CreateOrderList(parent, kind, key, title, width, boxRows)
             arrow:SetScript("OnLeave", row.UpdateHover)
         end
 
-        -- Righteous Fury's second button, while it's on: lit, it waits for
-        -- Improved Righteous Fury; greyed, it's suggested always
+        -- The tank button (BuffBot.TankButtons), while its entry is on:
+        -- Righteous Fury waiting for Improved Righteous Fury, or Thorns on tanks
         row.talent = CreateFrame("Button", nil, row)
         row.talent:SetSize(18, 18)
         row.talent:SetPoint("RIGHT", row.up, "LEFT", 2, 0)
@@ -232,14 +232,10 @@ local function CreateOrderList(parent, kind, key, title, width, boxRows)
         row.talent:SetScript("OnEnter", function(self)
             row.UpdateHover()
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            if BuffBot.RighteousFuryTalentOnly() then
-                GameTooltip:SetText("Only when in Tank Spec", 1, 1, 1)
-                GameTooltip:AddLine("Suggest when Improved Righteous Fury is talented. Click to always suggest.",
-                    nil, nil, nil, true)
-            else
-                GameTooltip:SetText("Always suggest", 1, 1, 1)
-                GameTooltip:AddLine("Click to only suggest in Tank Spec.", nil, nil, nil, true)
-            end
+            local button = BuffBot.TankButtons[row.name]
+            local text = BuffBot.TankButtonLit(row.name) and button.lit or button.greyed
+            GameTooltip:SetText(text[1], 1, 1, 1)
+            GameTooltip:AddLine(text[2], nil, nil, nil, true)
             GameTooltip:Show()
         end)
         row.talent:SetScript("OnLeave", function()
@@ -247,7 +243,7 @@ local function CreateOrderList(parent, kind, key, title, width, boxRows)
             row.UpdateHover()
         end)
         row.talent:SetScript("OnClick", function(self)
-            BuffBot.SetRighteousFuryTalentOnly(not BuffBot.RighteousFuryTalentOnly())
+            BuffBot.SetTankButtonLit(row.name, not BuffBot.TankButtonLit(row.name))
             list:Refresh()
             -- The tooltip says what a click does, so it changes too
             if self:IsMouseOver() then self:GetScript("OnEnter")(self) end
@@ -280,12 +276,13 @@ local function CreateOrderList(parent, kind, key, title, width, boxRows)
                 row.toggle.icon:SetTexture(OFF_ICON)
             end
             -- Rows are reused by position, so the talent button goes by name
-            local talent = kind == "cast" and entry.name == "Righteous Fury" and entry.on
+            local button = BuffBot.TankButtons[entry.name]
+            local talent = kind == "cast" and button ~= nil and button.class == key and entry.on
             row.talent:SetShown(talent)
             if talent then
-                local talentOnly = BuffBot.RighteousFuryTalentOnly()
-                row.talent.icon:SetDesaturated(not talentOnly)
-                row.talent:SetAlpha(talentOnly and 1 or 0.6)
+                local lit = BuffBot.TankButtonLit(entry.name)
+                row.talent.icon:SetDesaturated(not lit)
+                row.talent:SetAlpha(lit and 1 or 0.6)
             end
             row.label:SetPoint("RIGHT", talent and row.talent or row.up, "LEFT", -2, 0)
             row.up:SetEnabled(index > 1)

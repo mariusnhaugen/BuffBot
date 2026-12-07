@@ -108,6 +108,14 @@ local function SkipReason(buffString)
         if reason then return reason end
         if not BuffBot.PoisonItem(buffString) then return "none in your bags" end
     end
+    -- In a group in a dungeon or raid, Thorns is for the tanks, and the
+    -- player is one only when tanking
+    if buffString == "Thorns" and BuffBot.ThornsOnTanks() and IsInGroup() then
+        local _, instanceType = IsInInstance()
+        if (instanceType == "party" or instanceType == "raid") and BuffBot.RoleOf("player") ~= "tank" then
+            return "only on tanks in instances"
+        end
+    end
     local blocker = BuffBot.BlockingEffect("player", buffString)
     if blocker then return blocker .. " is stronger" end
     if BuffBot.IndexOf(buffString, BuffBot.uniqueBuffs) and not BuffBot.ForcingAura(buffString)
@@ -425,12 +433,13 @@ end
 -- after the player's own buffs. The second result is true when a member in
 -- view is missing a buff out of range; the third lists buffs skipped for now,
 -- as "Buff (reason)".
--- Thorns on the group's tanks, behind a setting: entries in group order, and
--- the tanks with a stronger Fire Shield on the skipped list. True when a tank
--- in view is missing it out of range. Never in PvP. A Thorns from another
--- Druid counts until it drops off.
+-- Thorns on the group's tanks, with the tank button on Thorns in the Class
+-- Buff Order (lit by default): entries in group order, and the tanks with a
+-- stronger Fire Shield on the skipped list. True when a tank in view is
+-- missing it out of range. Never in PvP. A Thorns from another Druid counts
+-- until it drops off.
 local function AddTankThorns(missing, skipped)
-    if not BuffBot.config.THORNS_ON_TANKS or not IsInGroup() or BuffBot.InPvP() then return false end
+    if not BuffBot.ThornsOnTanks() or not IsInGroup() or BuffBot.InPvP() then return false end
     local outOfRange = false
     for _, unit in ipairs(OtherMembers()) do
         if BuffBot.RoleOf(unit) == "tank" and CanSeeUnit(unit, "Thorns") and UnitMissing(unit, "Thorns") then

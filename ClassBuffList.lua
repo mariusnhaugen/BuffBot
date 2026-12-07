@@ -381,7 +381,12 @@ end
 -- Whether Righteous Fury waits for Improved Righteous Fury: the second
 -- button on its Class Buff Order row. Set once on load (Lists.lua).
 function BuffBot.RighteousFuryTalentOnly()
-    return BuffBot.config.RIGHTEOUS_FURY_TALENT ~= false
+    return BuffBot.TankButtonLit("Righteous Fury")
+end
+
+-- Thorns on the group's tanks too, and in a dungeon or raid only on them
+function BuffBot.ThornsOnTanks()
+    return BuffBot.TankButtonLit("Thorns")
 end
 
 local function HasReagent(groupVersion)

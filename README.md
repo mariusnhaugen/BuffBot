@@ -76,10 +76,6 @@ a poison running low on charges counts as missing.
   learned) or Mage Armor, for outside a raid and in one. Ice Armor and Mage
   Armor by default. Only the armor picked for where you are counts.
 - **Always try Bloodrage out of combat:** casts Bloodrage before Battle Shout.
-- **Thorns on tanks:** Druids also put Thorns on the group's tanks: anyone set
-  as tank with `/bb role`, marked main tank, set as tank in the group, or seen
-  tanking. Skipped under a stronger Fire Shield, and never in PvP. Off by
-  default.
 - **Paladin aura:** Retribution, Devotion, Fire, Frost or Shadow Resistance.
   Devotion until the one you pick is learned. Changing it swaps you to the
   new aura once; after that, any of your own auras counts as up, so you can
@@ -100,8 +96,14 @@ hovering an entry and clicking its icon ignores it (a green + suggests it
 again), and the small reset button beside a list puts it back. Reset all resets the whole page.
 
 - **Class Buff Order:** the order the button casts your own buffs. Ignore one to
-  leave it out, such as Thorns or Dampen Magic. Righteous Fury, for Paladin
-  tanks, starts off.
+  leave it out, such as Thorns or Dampen Magic. Two entries have a tank
+  button beside them, lit by default:
+  - **Righteous Fury:** only with Improved Righteous Fury. Greyed, always.
+  - **Thorns:** also on the group's tanks: anyone set as tank with `/bb role`,
+    marked main tank, set as tank in the group, or seen tanking. In the open
+    world on you and the tanks; in dungeons and raids only on the tanks, you
+    included when you tank. Skipped under a stronger Fire Shield. Greyed,
+    only on you. Battlegrounds always get it only on you.
 - **Paladin Blessings:** which blessing a Paladin gives each class, best
   first, in parties and solo. In a raid, the lists by role below decide
   instead. Keep those the same as the other BuffBot Paladins in your raid, or

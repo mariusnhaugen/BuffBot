@@ -87,14 +87,54 @@ local function SameRows(a, b)
     return true
 end
 
--- Righteous Fury's talent button is part of the Paladin cast order: reset
--- with it, and counted as an edit when it's set to always
-local function HasRighteousFuryButton(kind, key)
-    return kind == "cast" and key == "PALADIN"
+-- The tank buttons on cast-order entries: a second button beside the entry
+-- that's lit by default. Each is part of its class's cast order: reset with
+-- it, and counted as an edit when it's greyed. config[key] ~= false is lit.
+BuffBot.TankButtons = {
+    ["Righteous Fury"] = {
+        class = "PALADIN",
+        key = "RIGHTEOUS_FURY_TALENT",
+        lit = { "Only when in Tank Spec", "Suggest when Improved Righteous Fury is talented. Click to always suggest." },
+        greyed = { "Always suggest", "Click to only suggest in Tank Spec." },
+    },
+    ["Thorns"] = {
+        class = "DRUID",
+        key = "THORNS_TANKS",
+        lit = { "On tanks in groups",
+            "In the open world, on you and the group's tanks. In dungeons and raids, only on the tanks, you included when you tank. Click to only put it on yourself." },
+        greyed = { "Only on yourself", "Click to also put it on the group's tanks." },
+    },
+}
+
+function BuffBot.TankButtonLit(name)
+    local button = BuffBot.TankButtons[name]
+    return button ~= nil and BuffBot.config[button.key] ~= false
+end
+
+function BuffBot.SetTankButtonLit(name, lit)
+    BuffBot.config[BuffBot.TankButtons[name].key] = lit == true
+    BuffBot.UpdateClassBuffList()
+end
+
+-- A cast order's tank buttons back to lit
+local function ResetTankButtons(kind, key)
+    if kind ~= "cast" then return end
+    for _, button in pairs(BuffBot.TankButtons) do
+        if key == nil or button.class == key then BuffBot.config[button.key] = true end
+    end
+end
+
+-- Whether one of the cast order's tank buttons is greyed
+local function TankButtonGreyed(kind, key)
+    if kind ~= "cast" then return false end
+    for name, button in pairs(BuffBot.TankButtons) do
+        if button.class == key and not BuffBot.TankButtonLit(name) then return true end
+    end
+    return false
 end
 
 function BuffBot.ListEdited(kind, key)
-    if HasRighteousFuryButton(kind, key) and not BuffBot.RighteousFuryTalentOnly() then return true end
+    if TankButtonGreyed(kind, key) then return true end
     return not SameRows(BuffBot.ListRows(kind, key), BuffBot.DefaultListRows(kind, key))
 end
 
@@ -113,13 +153,13 @@ end
 
 function BuffBot.ResetList(kind, key)
     Saved(kind)[key] = nil
-    if HasRighteousFuryButton(kind, key) then BuffBot.config.RIGHTEOUS_FURY_TALENT = true end
+    ResetTankButtons(kind, key)
     BuffBot.UpdateClassBuffList()
 end
 
 function BuffBot.ResetLists(kind)
     BuffBot.config[BuffBot.ListSaveKeys[kind]] = {}
-    if kind == "cast" then BuffBot.config.RIGHTEOUS_FURY_TALENT = true end
+    ResetTankButtons(kind)
     BuffBot.UpdateClassBuffList()
 end
 
@@ -134,8 +174,7 @@ end
 
 -- Righteous Fury only with Improved Righteous Fury, or always
 function BuffBot.SetRighteousFuryTalentOnly(talentOnly)
-    BuffBot.config.RIGHTEOUS_FURY_TALENT = talentOnly == true
-    BuffBot.UpdateClassBuffList()
+    BuffBot.SetTankButtonLit("Righteous Fury", talentOnly)
 end
 
 -- Before 2.7.2, Righteous Fury started off and had no talent button. Anyone

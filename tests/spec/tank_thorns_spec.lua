@@ -5,19 +5,19 @@ local Addon = require("helpers.load_addon")
 local function druid(on)
     local h = Addon.load({ class = "DRUID", known = { "Mark of the Wild", "Thorns" } })
     h:setting("GROUP_BUFFING", false)
-    h:setting("THORNS_ON_TANKS", on ~= false)
+    h:setting("THORNS_TANKS", on ~= false)
     h:give("Mark of the Wild")
     h:give("Thorns", { points = { 30 } })
     return h
 end
 
 describe("Thorns on tanks", function()
-    it("is off by default", function()
+    it("is on by default", function()
         local h = Addon.load({ class = "DRUID", known = { "Thorns" } })
-        assert.is_false(h.ns.config.THORNS_ON_TANKS)
+        assert.is_true(h.ns.ThornsOnTanks())
     end)
 
-    it("isn't offered with the setting off", function()
+    it("isn't offered with the tank button greyed", function()
         local h = druid(false)
         h:joinParty({ { class = "WARRIOR", combatRole = "TANK" } })
         assert.is_nil(h:shown())
@@ -38,7 +38,6 @@ describe("Thorns on tanks", function()
 
     it("goes on a tank set with /bb role", function()
         local h = Addon.load({ class = "DRUID", known = { "Thorns" }, saved = { ROLES = { ["party1"] = "tank" } } })
-        h:setting("THORNS_ON_TANKS", true)
         h:give("Thorns")
         h:joinParty({ { class = "DRUID" } })
         assert.same({ "Thorns > party1" }, h:buffUp())
@@ -77,7 +76,6 @@ describe("Thorns on tanks", function()
             known = { "Thorns" },
             lists = { { "cast", "DRUID", "Thorns", false } },
         })
-        h:setting("THORNS_ON_TANKS", true)
         h:joinParty({ { class = "WARRIOR", combatRole = "TANK" } })
         assert.is_nil(h:shown())
     end)
@@ -88,6 +86,58 @@ describe("Thorns on tanks", function()
         assert.is_nil(h:shown())
         h:setMember("party1", { inRange = true })
         assert.equal("party1", h:target())
+    end)
+
+    describe("on the Druid", function()
+        it("goes on the Druid and the tank in the open world", function()
+            local h = druid()
+            h:remove("Thorns")
+            h:joinParty({ { class = "WARRIOR", combatRole = "TANK" } })
+            assert.same({ "Thorns", "Thorns > party1" }, h:buffUp())
+        end)
+
+        it("goes only on the tank in a dungeon", function()
+            local h = druid()
+            h:remove("Thorns")
+            h.state.instanceType = "party"
+            h:joinParty({ { class = "WARRIOR", combatRole = "TANK" } })
+            assert.same({ "Thorns > party1" }, h:buffUp())
+            h:slash("status")
+            assert.is_true(h:printed("Skipped: Thorns (only on tanks in instances)"))
+        end)
+
+        it("goes on the Druid in a raid when they tank", function()
+            local h = druid()
+            h:remove("Thorns")
+            h.state.instanceType = "raid"
+            h.state.combatRole = "TANK"
+            h:joinRaid({ { class = "MAGE" } })
+            h:settle()
+            assert.same({ "Thorns" }, h:buffUp())
+        end)
+
+        it("goes on a Druid alone in a dungeon", function()
+            local h = druid()
+            h:remove("Thorns")
+            h.state.instanceType = "party"
+            assert.same({ "Thorns" }, h:buffUp())
+        end)
+
+        it("goes on the Druid in a dungeon with the tank button greyed", function()
+            local h = druid(false)
+            h:remove("Thorns")
+            h.state.instanceType = "party"
+            h:joinParty({ { class = "WARRIOR", combatRole = "TANK" } })
+            assert.same({ "Thorns" }, h:buffUp())
+        end)
+
+        it("goes on the Druid in a battleground", function()
+            local h = druid()
+            h:remove("Thorns")
+            h.state.instanceType = "pvp"
+            h:joinParty({ { class = "WARRIOR", combatRole = "TANK" } })
+            assert.same({ "Thorns" }, h:buffUp())
+        end)
     end)
 
     describe("with Fire Shield on the tank", function()
