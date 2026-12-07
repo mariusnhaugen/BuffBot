@@ -46,15 +46,6 @@ None open.
   without it. Pets can't be buffed in
   Forever (`BuffBot.lua`), so this only reminds; which pet to summon, and
   whether the button casts it, is still to decide.
-- 55. Only the Druid with the most spell power Thorns the tanks (builds on
-  54). With several BuffBot Druids in a raid, all of them offering Thorns
-  on the same tanks wastes casts, and the strongest Thorns should win.
-  Druids would share their spell power over add-on messages, like the
-  Paladin slots (`Coordination.lua`), and the highest offers Thorns on the
-  tanks; ties go to the first by name. To decide: whether Thorns' damage
-  scales with spell power on Forever, whether one Druid takes every tank or
-  they split them, and whether a stronger Thorns from another Druid should
-  stop a weaker one from being offered.
 - 56. A setting for how early buffs are refreshed. Your own buffs come
   back on the button when under 5 minutes and under 20% of their duration
   are left (`timeLeft < 300` and `REMINDER_DURA_MULTIPLIER` 0.2 in
@@ -130,6 +121,7 @@ None open.
 
 ## Done
 
+- [x] 55. Only the BuffBot Druid with the strongest Thorns offers it on the tanks (`ThornsSharing.lua`): Druids share their estimated Thorns strength as `BT`/`BT?` messages, the strongest in view takes every tank, ties by name, and a dead, offline or out-of-view Druid drops out. A Thorns already on a tank counts, so no Druid overwrites a weaker one. Protocol in `docs/plan/SPEC.md` "Thorns strength". "Thorns sharing" in TESTING.md
 - [x] 54. Thorns on tanks, with Buff your group on (no setting of its own, as Paladins don't pick who gets blessings): a Druid's button also offers Thorns to other members whose `RoleOf` is tank, after the Druid's own. In the open world on the Druid and the tanks; in a group in a dungeon or raid only on the tanks, the Druid included when tanking. Battlegrounds keep self-only. Respects the Fire Shield check. Thorns falls back to base damage when its caster is far away, so a Druid far from the tank leaves a weak one (see 55). "Thorns on tanks" in TESTING.md
 - [x] 52. Fire Shield blocks a weaker Thorns: a Druid's Thorns is skipped unless it beats Fire Shield by a point and shows as Skipped in `/bb status` (`BuffBot.BlockingEffect` in `ClassBuffList.lua`). Both auras report their damage in `points[1]`; the player's own Thorns is estimated from a base learned while it's up plus 6% of current nature spell power. "Fire Shield and Thorns" in TESTING.md
 - [x] 47. Button not hiding in battlegrounds, where aura lookups come back empty: `AurasUnreadable` also checks `C_Secrets.ShouldAurasBeSecret()` (2.6.8, `d065acc`). Confirmed in battlegrounds by the developer (2026-12-07)

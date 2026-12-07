@@ -181,6 +181,13 @@ local function OwnStrength(buffString, scaling)
     return base and base + scaling.coefficient * power
 end
 
+-- How strong the player's own buff would be now, for sharing with other
+-- casters of it (ThornsSharing.lua), or nil before it's been seen
+function BuffBot.OwnStrength(buffString)
+    local blocked = BlockedBy[buffString]
+    return blocked and OwnStrength(buffString, blocked)
+end
+
 -- The stronger effect on the unit that blocks the buff, or nil. The player's
 -- own strength is an estimate, and both amounts are rounded, so it has to win
 -- by a point. With either strength unknown, the effect blocks: a hidden cast

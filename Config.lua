@@ -8,7 +8,7 @@ local COMMANDS = {
     { "/bb status", "Prints what BuffBot sees and why the button shows what it does. Send a screenshot of it with a bug report." },
     { "/bb debug", "Turns a log in chat on or off: the next cast or why there's none, buffs left off or skipped, blessing slots, roles, add-on messages. Stays on until turned off." },
     { "/bb debug talents", "Prints your signature talents and the role they give. With another player targeted, inspects them and prints theirs too." },
-    { "/bb debug messaging", "Prints the channel role messages go on, the role you announce, and the roles heard from the group." },
+    { "/bb debug messaging", "Prints the channel role messages go on, the role you announce, and the roles heard from the group, and for Druids the Thorns strength shared." },
     { "/bb buffs", "Prints your current buff list." },
     { "/bb raid", "Shows which blessing each BuffBot Paladin gives, the Paladins not on BuffBot, and every raid member's role." },
     { "/bb role <name> <role>", "Sets a raid member's role for blessings: tank, melee, ranged, caster or healer. Part of the name will do; /bb role <name> clears it." },

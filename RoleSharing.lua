@@ -237,5 +237,6 @@ function BuffBot.MessagingReport()
         if source == "shared" then shared = shared + 1 elseif source == "aura" or source == "inspect" then own = own + 1 end
     end
     print("  Roles seen: " .. own .. " by you, " .. shared .. " shared by other Paladins")
+    BuffBot.ThornsReport()
     print("  /bb debug logs every message sent and received while it's on.")
 end

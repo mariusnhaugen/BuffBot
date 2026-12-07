@@ -254,6 +254,35 @@ BS:v1:<guid>=<role>/<a|i>/<age>,... roles seen on others (a aura, i Inspect), ag
 - A refused `BR` or `BR?` is sent again on `PLAYER_REGEN_ENABLED` or after
   2 s; a refused `BS` is dropped (the newcomer inspects for itself).
 
+### Thorns strength (TODO 55)
+
+So only the BuffBot Druid with the strongest Thorns offers it on the group's
+tanks (`ThornsSharing.lua`). Same prefix and channels as shared roles, and its
+own version, so it changes without touching `BR`. Older clients ignore it.
+
+```
+BT:v1:<strength|->                  my Thorns damage as it would be now, rounded; "-" stops
+BT?:v1                              a Druid who just joined asks for everyone's
+```
+
+- Sent by a Druid with Buff your group on, in a group, outside PvP, and only
+  out of combat. On joining, `BT?`, then `BT` once the Druid's own Thorns has
+  been seen (its strength is estimated from a base learned off the aura and
+  6% of nature spell power). Again whenever it moves by a point, checked on
+  every buff check, so flasks, food and gear count. In answer to `BT?` after
+  a random 0–2 s, unless it went out since. `-` when Buff your group is
+  turned off while still in the group.
+- Only a Druid's `BT` counts. Each Druid compares the strengths heard from
+  Druids in view (connected, visible, alive) with its own: the strongest
+  takes every tank, a tie goes to the first by name, and a Druid whose own
+  Thorns hasn't been seen yet leaves the tanks to anyone who shared. A Druid
+  out of view drops out, so the next one takes over. Strengths from members
+  who left are forgotten.
+- A Thorns already on a tank counts, from anyone: no Druid overwrites a
+  weaker one.
+- A refused `BT` or `BT?` is sent again on `PLAYER_REGEN_ENABLED` or when a
+  messaging lockdown lifts.
+
 ### Slot rules
 
 - **Fresh assignment** (a raid forming, simultaneous hellos): name sort by

@@ -75,7 +75,9 @@ a poison running low on charges counts as missing.
   anyone set as tank with `/bb role`, marked main tank, set as tank in the
   group, or seen tanking. In the open world on you and the tanks; in dungeons
   and raids only on the tanks, you included when you tank. Skipped under a
-  stronger Fire Shield. Battlegrounds get it only on you.
+  stronger Fire Shield. Battlegrounds get it only on you. With several
+  BuffBot Druids in the group, only the one with the strongest Thorns offers
+  it on the tanks.
 - **Mage armor / Mage armor in a raid:** Ice Armor (Frost Armor until Ice is
   learned) or Mage Armor, for outside a raid and in one. Ice Armor and Mage
   Armor by default. Only the armor picked for where you are counts.

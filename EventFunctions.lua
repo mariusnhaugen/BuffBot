@@ -158,11 +158,13 @@ function events:ADDON_RESTRICTION_STATE_CHANGED()
     self:UnregisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
     BuffBot.ResendUnsent()
     BuffBot.ResendRoles()
+    BuffBot.ResendThorns()
 end
 
 function events:PLAYER_REGEN_ENABLED()
     BuffBot.ResendUnsent()
     BuffBot.ResendRoles()
+    BuffBot.ResendThorns()
     BuffBot.StartInspecting()
     BuffBot.CheckPlayerBuffs()
     BuffBot.ResumeTrackingAfterCombat()

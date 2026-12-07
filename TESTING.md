@@ -192,6 +192,12 @@ With Buff your group on, in an open-world party, set a member as tank (party men
 
 Result:
 
+### Thorns sharing (two Druids, TODO 55)
+
+Two BuffBot Druids in a party with a tank, both with Buff your group on and Thorns up on themselves. `/bb debug messaging` on each should show "Thorns heard:" with the other's strength, and "Thorns on tanks:" naming the stronger one. Only the stronger Druid's button offers Thorns on the tank. Put on spell power on the weaker one until it's stronger (a point or more, out of combat): the tank moves to it. The stronger one dying or leaving hands the tank to the other.
+
+Result:
+
 ### Weapon buffs with a fishing pole (2.6.9)
 
 With a fishing pole equipped, a Shaman shouldn't be offered an imbue and a Rogue shouldn't be offered poisons; `/bb status` lists them under Skipped as "fishing pole equipped". Swapping back to a weapon brings them back. The check reads the item's class and subclass:

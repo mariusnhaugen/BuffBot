@@ -297,7 +297,7 @@ end
 
 -- BB!:v1:- is a goodbye from a Paladin who stopped buffing the group
 function BuffBot.OnAddonMessage(text, sender, retried)
-    if not retried and BuffBot.OnRoleMessage(text, sender) then return end
+    if not retried and (BuffBot.OnRoleMessage(text, sender) or BuffBot.OnThornsMessage(text, sender)) then return end
     if not active or sender == Me() then return end
     if not RaidUnit(sender) then
         -- The roster may not show a Paladin who has just joined yet

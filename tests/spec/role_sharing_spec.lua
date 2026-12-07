@@ -9,6 +9,8 @@ local function client(class, known, opts)
     opts.known = known
     local h = Addon.load(opts)
     h.state.random = function() return 0.5 end
+    -- Druids buffing the group also share Thorns strength, which has its own spec
+    if class == "DRUID" then h.ns.config.GROUP_BUFFING = false end
     return h
 end
 

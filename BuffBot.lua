@@ -433,13 +433,15 @@ end
 -- after the player's own buffs. The second result is true when a member in
 -- view is missing a buff out of range; the third lists buffs skipped for now,
 -- as "Buff (reason)".
--- Thorns on the group's tanks, with Buff your group on: entries in group
--- order, and the tanks with a
+-- Thorns on the group's tanks, with Buff your group on, unless another
+-- BuffBot Druid has the stronger Thorns (BuffBot.TakesTankThorns): entries
+-- in group order, and the tanks with a
 -- stronger Fire Shield on the skipped list. True when a tank in view is
 -- missing it out of range. Never in PvP. A Thorns from another Druid counts
 -- until it drops off.
 local function AddTankThorns(missing, skipped)
     if not BuffBot.ThornsOnTanks() or not IsInGroup() or BuffBot.InPvP() then return false end
+    if not BuffBot.TakesTankThorns() then return false end
     local outOfRange = false
     for _, unit in ipairs(OtherMembers()) do
         if BuffBot.RoleOf(unit) == "tank" and CanSeeUnit(unit, "Thorns") and UnitMissing(unit, "Thorns") then
@@ -611,6 +613,7 @@ local function LogChanges(entry, outOfRange, skipped)
 end
 
 function BuffBot.CheckPlayerBuffs()
+    BuffBot.UpdateThornsSharing()
     local missing, outOfRange, skipped = BuffBot.MissingBuffs()
     if outOfRange then StartRangePoll() end
     local entry = missing[1]
