@@ -11,7 +11,7 @@ local COMMANDS = {
     { "/bb debug messaging", "Prints the channel role messages go on, the role you announce, and the roles heard from the group, and for Druids the Thorns strength shared." },
     { "/bb buffs", "Prints your current buff list." },
     { "/bb raid", "Shows which blessing each BuffBot Paladin gives, the Paladins not on BuffBot, and every raid member's role." },
-    { "/bb role <name> <role>", "Sets a raid member's role for blessings: tank, melee, ranged, caster or healer. Part of the name will do; /bb role <name> clears it." },
+    { "/bb role <name> <role>", "Sets a party or raid member's role for blessings: tank, melee, ranged, caster or healer. Part of the name will do; /bb role <name> clears it." },
 }
 
 local function PrintHelp()

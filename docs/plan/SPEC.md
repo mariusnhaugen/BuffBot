@@ -429,9 +429,9 @@ talents from `C_Traits` config -1, matched against the signature talents →
 1.5 s. With other BuffBot Paladins in the raid, the queue starts 0–3 s
 later at random, so one of them usually inspects a newcomer and shares the
 result (`BS`) before the others start. Runs only when **all** hold:
-- you're a Paladin buffing the raid, outside PvP;
-- your slot depends on role (anything but K), or you're the raid's only
-  BuffBot Paladin;
+- you're a Paladin buffing the group (party or raid, TODO 50), outside PvP;
+- in a raid, your slot depends on role (anything but K), or you're the
+  raid's only BuffBot Paladin;
 - out of combat, and not while a hello settles;
 - `InspectFrame` isn't shown, nor someone's talents in `PlayerSpellsFrame`
   (any time it's shown, on a client without `IsInspecting`), and
@@ -444,7 +444,11 @@ Members `CanInspect` refuses are skipped: the queue stops when nobody it
 can inspect is left, and starts again on the next roster change or at the
 end of combat. An inspect gets 5 s for its `INSPECT_READY`; a member is
 tried at most 3 times, or once when their talents are read and match
-nothing, until their seen role expires or their group role changes.
+nothing, until their seen role expires or their group role changes. A
+member inside an instance doesn't answer an inspect from outside it, so
+zoning (`PLAYER_ENTERING_WORLD`) gives the tries back to members still
+unplaced. In a party, a role found by Inspect picks the member's blessing
+from the role lists; one from the class alone keeps the class list.
 Answers to other inspects (the player's own, other add-ons') are ignored.
 `/bb debug` prints each inspect asked, an answer that didn't come or had no
 talents, and why the queue stopped with members waiting.

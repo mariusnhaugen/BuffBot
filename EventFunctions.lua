@@ -119,6 +119,7 @@ end
 function events:PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
     if isInitialLogin or isReloadingUi then WarnTwoCopies() end
     BuffBot.EnteredWorld(isInitialLogin)
+    BuffBot.ZonedForInspect()
     BuffBot.CheckPlayerBuffs()
     BuffBot.CastMissingTrackers()
 end

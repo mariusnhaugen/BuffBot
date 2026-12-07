@@ -123,10 +123,11 @@ blessing slot and where your Oath of Light goes.
 next cast, slot changes, roles found by Inspect, add-on messages. It stays on
 until you turn it off.
 
-`/bb role <name> <role>` sets a raid member's role for blessings: tank,
-melee, ranged, caster or healer. Part of the name will do. `/bb role <name>`
-clears it. Roles are saved for your account; without one, a member's role
-comes from their class, and yours from your talents.
+`/bb role <name> <role>` sets a party or raid member's role for blessings:
+tank, melee, ranged, caster or healer. Part of the name will do. `/bb role
+<name>` clears it. Roles set this way last until you log out; without one, a
+member's role comes from the group's roles, what they announce, their talents
+(a Paladin buffing the group inspects them), or else their class.
 
 `/bb raid` shows which blessing each BuffBot Paladin gives, the Paladins
 not on BuffBot, and every raid member's role.

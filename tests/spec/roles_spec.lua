@@ -122,7 +122,7 @@ describe("roles", function()
             local h = raid()
             h:slash("role zed tank")
             assert.same({}, h.ns.config.ROLES)
-            assert.is_true(h:printed("no raid member matches \"zed\""))
+            assert.is_true(h:printed("no group member matches \"zed\""))
         end)
 
         it("clears a role, even for someone who left", function()
@@ -786,6 +786,71 @@ describe("roles", function()
             h.state.members.party1.combatRole = "TANK"
             h:fire("PLAYER_ROLES_ASSIGNED")
             assert.equal("Blessing of Kings", h:shown())
+        end)
+
+        it("follow a role set with /bb role", function()
+            local h = paladin()
+            h:give("Blessing of Might")
+            h:joinParty({ { class = "WARRIOR", name = "Tom Tank" } })
+            h:slash("role tom tank")
+            assert.same({ "Blessing of Kings > party1" }, h:buffUp())
+        end)
+    end)
+
+    describe("Inspect in a party", function()
+        local function ready(h, unit)
+            h:fire("INSPECT_READY", h.env.UnitGUID(unit))
+        end
+
+        -- A Paladin already wearing Might, in a party
+        local function partyOf(members)
+            local h = paladin()
+            h:give("Blessing of Might")
+            h:joinParty(members)
+            return h
+        end
+
+        it("reads a hybrid's talents, and their role picks the blessing", function()
+            local h = partyOf({ { class = "DRUID", learned = { "Shifting Power" } } })
+            assert.equal("Blessing of Kings", h:shown())
+            h.state:advance(1.5)
+            assert.same({ "party1" }, h.state.inspects)
+            ready(h, "party1")
+            assert.same({ "melee", "inspect" }, { h.ns.RoleOf("party1") })
+            assert.same({ "Blessing of Might > party1" }, h:buffUp())
+        end)
+
+        it("doesn't inspect a member the group role already places", function()
+            local h = partyOf({ { class = "DRUID", combatRole = "TANK" } })
+            h.state:advance(5)
+            assert.same({}, h.state.inspects)
+        end)
+
+        it("doesn't inspect for a Paladin not buffing the group, or for other classes", function()
+            local off = paladin()
+            off:setting("GROUP_BUFFING", false)
+            off:joinParty({ { class = "DRUID" } })
+            off.state:advance(5)
+            local druid = Addon.load({ class = "DRUID" })
+            druid:joinParty({ { class = "SHAMAN" } })
+            druid.state:advance(5)
+            assert.same({}, off.state.inspects)
+            assert.same({}, druid.state.inspects)
+        end)
+
+        it("gives tries back on zoning to members it couldn't place", function()
+            local h = partyOf({ { class = "DRUID" }, { class = "SHAMAN", learned = { "Stormstrike" } } })
+            h.state:advance(1.5)
+            h.state:advance(1.5)
+            -- party1 never answers, as from inside an instance; party2 does
+            for _ = 1, 30 do
+                if h.state.inspecting == "party2" then ready(h, "party2") end
+                h.state:advance(1.5)
+            end
+            assert.equal(0, h.ns.InspectsWaiting())
+            assert.equal("melee", h.ns.RoleOf("party2"))
+            h:fire("PLAYER_ENTERING_WORLD", false, false)
+            assert.equal(1, h.ns.InspectsWaiting())
         end)
     end)
 end)

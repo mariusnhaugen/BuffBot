@@ -74,25 +74,6 @@ None open.
 
 ### Role detection
 
-- 50. Roles in parties from Inspect, for Feral Druids and Enhancement
-  Shamans without BuffBot (replaces 31). Party blessings use only the group
-  role (`TANK`/`HEALER`) and announced roles today, and Inspect only runs
-  for Paladins in a raid. Inspect reaches party members at any range
-  ("Inspect at any range" in TESTING.md), so it can run in parties:
-  - [ ] `Inspects()` (`Roles.lua`): drop `IsInRaid()`.
-  - [ ] `RoleOf`: drop the `IsInRaid()` around seen and talent-aura roles.
-  - [ ] `BlessingFor` (`ClassBuffList.lua`): use `RoleOf` in parties too,
-    which also brings in `/bb role` and the main-tank mark there.
-  - [ ] `Waiting()` and `RaidUnitOf` only walk `raid1..N`: use party units
-    in a party, or the answer is dropped.
-  - [ ] Skip members in another instance. Inspect gets no answer from
-    inside an instance when you're outside it, so each attempt burns one
-    of `INSPECT_TRIES` and the member keeps the class default for the
-    session. Check the same instance before asking (`UnitPosition`'s
-    instance ID, or similar), and give tries back on zoning in.
-  - Caveat: while leveling, talents often don't match the role filled in a
-    dungeon. The group role and `/bb role` come before Inspect in `RoleOf`,
-    so they still override it.
 - 36. Share out other classes' raid buffs (distant future). Raid buffs
   are raid-wide, so there's nothing to split by subgroup. The scope is more
   like hiding the buff for some of the casters (two Mages: only one is
@@ -121,6 +102,7 @@ None open.
 
 ## Done
 
+- [x] 50. Roles in parties (replaces 31): a Paladin buffing a party inspects hybrids the group role and announcements leave on the class default, as in a raid. Party blessings use `RoleOf` (manual, group role, announced, Inspect, talent auras), and a role from the class alone keeps the class list. `/bb role` works in parties. Zoning gives Inspect tries back to members still unplaced, since a member inside an instance doesn't answer from outside it. Not done: telling ahead of time that a member is in another instance. "Inspect in a party" in TESTING.md
 - [x] 55. Only the BuffBot Druid with the strongest Thorns offers it on the tanks (`ThornsSharing.lua`): Druids share their estimated Thorns strength as `BT`/`BT?` messages, the strongest in view takes every tank, ties by name, and a dead, offline or out-of-view Druid drops out. A Thorns already on a tank counts, so no Druid overwrites a weaker one. Protocol in `docs/plan/SPEC.md` "Thorns strength". "Thorns sharing" in TESTING.md
 - [x] 54. Thorns on tanks, with Buff your group on (no setting of its own, as Paladins don't pick who gets blessings): a Druid's button also offers Thorns to other members whose `RoleOf` is tank, after the Druid's own. In the open world on the Druid and the tanks; in a group in a dungeon or raid only on the tanks, the Druid included when tanking. Battlegrounds keep self-only. Respects the Fire Shield check. Thorns falls back to base damage when its caster is far away, so a Druid far from the tank leaves a weak one (see 55). "Thorns on tanks" in TESTING.md
 - [x] 52. Fire Shield blocks a weaker Thorns: a Druid's Thorns is skipped unless it beats Fire Shield by a point and shows as Skipped in `/bb status` (`BuffBot.BlockingEffect` in `ClassBuffList.lua`). Both auras report their damage in `points[1]`; the player's own Thorns is estimated from a base learned while it's up plus 6% of current nature spell power. "Fire Shield and Thorns" in TESTING.md

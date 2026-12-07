@@ -196,6 +196,18 @@ end
 
 BuffBot.GroupRole = GroupRole
 
+-- The group's units: raid1..N in a raid, the player among them, or
+-- party1..N in a party, without the player
+local function GroupUnits()
+    local units = {}
+    if IsInRaid() then
+        for i = 1, GetNumGroupMembers() do table.insert(units, "raid" .. i) end
+    else
+        for i = 1, GetNumSubgroupMembers() do table.insert(units, "party" .. i) end
+    end
+    return units
+end
+
 -- Roles seen from talent auras or Inspect, by GUID: { role, source, at,
 -- shared }. An aura can drop (a Feral leaving cat form), but the talent behind
 -- it stays. Shared ones came from another BuffBot Paladin. They expire after
@@ -388,16 +400,16 @@ local inspecting = false -- the queue's timer is running
 local debugInspect -- { guid, name, class } that /bb debug talents waits on
 
 local function AnyMainTank()
-    for i = 1, GetNumGroupMembers() do
-        if GetPartyAssignment("MAINTANK", "raid" .. i) then return true end
+    for _, unit in ipairs(GroupUnits()) do
+        if GetPartyAssignment("MAINTANK", unit) then return true end
     end
     return false
 end
 
--- Inspecting only matters to a Paladin buffing the raid whose blessings
--- depend on role: anything but Kings' slot, or alone
+-- Inspecting only matters to a Paladin buffing the group whose blessings
+-- depend on role: in a party, or in a raid anything but Kings' slot, or alone
 local function Inspects()
-    if BuffBot.playerclass ~= "PALADIN" or not IsInRaid() or not BuffBot.config.GROUP_BUFFING
+    if BuffBot.playerclass ~= "PALADIN" or not IsInGroup() or not BuffBot.config.GROUP_BUFFING
         or BuffBot.InPvP() then
         return false
     end
@@ -429,7 +441,6 @@ function BuffBot.HookInspectWindows()
 end
 
 -- Whether the queue may inspect now: Inspects, and not in combat, while a
--- hello settles or while the player has the Inspect window open
 -- hello settles or while the player has the Inspect window open. When not,
 -- also the reason, for /bb debug.
 local function MayInspect()
@@ -445,12 +456,11 @@ local function MayInspect()
     return true
 end
 
--- Raid members still waiting to be inspected: hybrids, and Warriors when
+-- Group members still waiting to be inspected: hybrids, and Warriors when
 -- nobody is marked main tank, whose role only comes from their class
 local function Waiting()
     local units, tanksMarked = {}, nil
-    for i = 1, GetNumGroupMembers() do
-        local unit = "raid" .. i
+    for _, unit in ipairs(GroupUnits()) do
         local class = select(2, UnitClass(unit))
         if class == "WARRIOR" and tanksMarked == nil then tanksMarked = AnyMainTank() end
         local guid = UnitGUID(unit)
@@ -523,10 +533,9 @@ function BuffBot.StartInspecting()
     C_Timer.After(INSPECT_INTERVAL + spread, InspectStep)
 end
 
--- The raid unit with this GUID now, or nil once they've left
-local function RaidUnitOf(guid)
-    for i = 1, GetNumGroupMembers() do
-        local unit = "raid" .. i
+-- The group unit with this GUID now, or nil once they've left
+local function GroupUnitOf(guid)
+    for _, unit in ipairs(GroupUnits()) do
         if UnitGUID(unit) == guid then return unit end
     end
 end
@@ -536,7 +545,7 @@ end
 function BuffBot.InspectReady(guid)
     if debugInspect and guid == debugInspect.guid then return BuffBot.DebugInspectReady() end
     if not pending or guid ~= pending.guid then return end
-    local unit = RaidUnitOf(guid)
+    local unit = GroupUnitOf(guid)
     local talents = unit and InspectedTalents()
     if talents then
         local role = InspectedRole(select(2, UnitClass(unit)), talents)
@@ -557,6 +566,17 @@ function BuffBot.InspectReady(guid)
     BuffBot.CheckPlayerBuffs()
 end
 
+-- After zoning, members still unplaced get their tries back. A member inside
+-- an instance doesn't answer an inspect from outside it (TESTING.md "Inspect
+-- at any range"), so their tries may have run out while the player was
+-- elsewhere.
+function BuffBot.ZonedForInspect()
+    for guid in pairs(tries) do
+        if not roleByGUID[guid] then tries[guid] = nil end
+    end
+    BuffBot.StartInspecting()
+end
+
 -- A member whose seen role expired gets their tries back, and the queue
 -- starts again
 function BuffBot.ResetInspectTries(guid)
@@ -570,9 +590,7 @@ end
 -- them again unless the new group role places them. A swap between two
 -- damage builds sends nothing; the seen role's expiry covers that.
 function BuffBot.GroupRoleChanged(name)
-    if not IsInRaid() then return end
-    for i = 1, GetNumGroupMembers() do
-        local unit = "raid" .. i
+    for _, unit in ipairs(GroupUnits()) do
         local guid = UnitGUID(unit)
         if guid and GetUnitName(unit, true) == name and not UnitIsUnit(unit, "player") then
             BuffBot.debug("role: " .. name .. "'s group role changed; inspecting them again")
@@ -585,17 +603,17 @@ function BuffBot.GroupRoleChanged(name)
 end
 
 -- How many members are waiting to be inspected; none when the player
--- doesn't inspect at all (not a Paladin buffing the raid, or in Kings' slot)
+-- doesn't inspect at all (not a Paladin buffing the group, or in Kings' slot)
 function BuffBot.InspectsWaiting()
     if not Inspects() then return 0 end
     return #Waiting()
 end
 
--- Forgets the roles of members who left the raid, and inspects newcomers
+-- Forgets the roles of members who left the group, and inspects newcomers
 function BuffBot.UpdateRoles()
     local present = {}
-    for i = 1, GetNumGroupMembers() do
-        local guid = UnitGUID("raid" .. i)
+    for _, unit in ipairs(GroupUnits()) do
+        local guid = UnitGUID(unit)
         if guid then present[guid] = true end
     end
     for guid in pairs(roleByGUID) do
@@ -628,7 +646,7 @@ function BuffBot.RoleOf(unit)
         local role = BuffBot.SelfRole()
         if role then return role, "talents" end
     end
-    if IsInRaid() and not isPlayer then
+    if IsInGroup() and not isPlayer then
         local guid = UnitGUID(unit)
         local seen = guid and Seen(guid)
         if seen then return seen.role, seen.shared and "shared" or seen.source end
@@ -638,7 +656,7 @@ function BuffBot.RoleOf(unit)
     return BuffBot.ClassDefaultRole[select(2, UnitClass(unit))], "class"
 end
 
--- The raid members whose name contains text, ignoring case, as full names.
+-- The group members whose name contains text, ignoring case, as full names.
 -- An exact match wins over partial ones.
 local function MatchMembers(text, names)
     text = text:lower()
@@ -651,19 +669,20 @@ local function MatchMembers(text, names)
     return matches
 end
 
-local function RaidNames()
+local function GroupNames()
     local names = {}
-    if not IsInRaid() then return names end
-    for i = 1, GetNumGroupMembers() do
-        local name = GetUnitName("raid" .. i, true)
+    if not IsInGroup() then return names end
+    if not IsInRaid() then table.insert(names, GetUnitName("player", true)) end
+    for _, unit in ipairs(GroupUnits()) do
+        local name = GetUnitName(unit, true)
         if name then table.insert(names, name) end
     end
     return names
 end
 
-local USAGE = "BuffBot: /bb role <name> <tank|melee|ranged|caster|healer> sets a raid member's role until you log out; /bb role <name> clears it."
+local USAGE = "BuffBot: /bb role <name> <tank|melee|ranged|caster|healer> sets a group member's role until you log out; /bb role <name> clears it."
 
--- /bb role <name> [role]. Names are matched against the raid; clearing also
+-- /bb role <name> [role]. Names are matched against the group; clearing also
 -- matches names saved earlier.
 function BuffBot.RoleCommand(args)
     -- The last word is the role when it names one; the rest is the name
@@ -673,7 +692,7 @@ function BuffBot.RoleCommand(args)
     text = text:match("^%s*(.-)%s*$")
     if text == "" then return print(USAGE) end
 
-    local names = RaidNames()
+    local names = GroupNames()
     if role == "" then
         for name in pairs(BuffBot.config.ROLES) do
             if not BuffBot.IndexOf(name, names) then table.insert(names, name) end
@@ -681,7 +700,7 @@ function BuffBot.RoleCommand(args)
     end
     local matches = MatchMembers(text, names)
     if #matches == 0 then
-        return print("BuffBot: no raid member matches \"" .. text .. "\".")
+        return print("BuffBot: no group member matches \"" .. text .. "\".")
     end
     if #matches > 1 then
         return print("BuffBot: \"" .. text .. "\" matches " .. table.concat(matches, ", ") .. ".")

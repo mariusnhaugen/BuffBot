@@ -148,6 +148,14 @@ Result (2026-11-25): a party member several zones away was inspected from the pa
 
 Exception (seen by the developer, 2026-12-07): a member inside an instance can't be inspected from outside it. Not yet checked: whether `CanInspect` is false then, or `NotifyInspect` just gets no `INSPECT_READY`.
 
+### Inspect in a party (TODO 50)
+
+As a Paladin buffing the group in a party with a Feral Druid or Enhancement Shaman who doesn't run BuffBot and has no group role set: `/bb debug` should log "inspect: asking <name>" within a few seconds, then "role: <name> is melee (Inspect)", and the button should switch them to Might. `/bb role <name> tank` in the party should switch them to Kings.
+
+Across instances: with the member inside a dungeon and you outside, the inspects get no answer ("no answer in 5 s", three times). Entering the dungeon should start asking again. Also worth a look, to skip them up front instead: `/dump CanInspect("party1")` and `/dump UnitPosition("party1")` while they're inside and you're outside.
+
+Result:
+
 ### The inspect talent window (TODO 50)
 
 On retail, someone's talents open in a window of their own, separate from `InspectFrame`. BuffBot's Inspect queue only waits while `InspectFrame` is shown, so it could change the target of that window while you're reading it.

@@ -310,8 +310,8 @@ end
 -- again; on the player, just after the setting changes, the one picked takes
 -- over as soon as it's free. A Greater Blessing went on for the class, not the member, so it
 -- only counts when the list still picks it. In a raid, the list is the
--- member's role's; in a party, only a tank or healer set in the group's
--- roles, or a role the member announced, leaves the class list. With a slot among other BuffBot
+-- member's role's; in a party, any role found for the member (BuffBot.RoleOf)
+-- but the class default leaves the class list. With a slot among other BuffBot
 -- Paladins, the slot decides, and the player is just another member; a
 -- reserve gives none.
 function BuffBot.BlessingFor(unit)
@@ -322,7 +322,11 @@ function BuffBot.BlessingFor(unit)
     local isPlayer = unit == "player" and not slotted
     local class = select(2, UnitClass(unit))
     local list = class and BuffBot.ListOn("blessing", class) or {}
-    local role = inRaid and BuffBot.RoleOf(unit) or BuffBot.GroupRole(unit) or BuffBot.AnnouncedRole(unit)
+    -- Outside a raid, a role from the class alone keeps the class list. The
+    -- player's own list doesn't follow a role.
+    local role, source
+    if not isPlayer then role, source = BuffBot.RoleOf(unit) end
+    if source == "class" and not inRaid then role = nil end
     if role then
         -- Any role can go on any class, so leave out what the class can't use
         list = {}
