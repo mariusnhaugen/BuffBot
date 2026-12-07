@@ -46,14 +46,6 @@ None open.
   without it. Pets can't be buffed in
   Forever (`BuffBot.lua`), so this only reminds; which pet to summon, and
   whether the button casts it, is still to decide.
-- 54. Thorns on tanks, behind a setting (off by default). Today Thorns is
-  self-only: it isn't in `BuffBot.GroupBuffs` (`ClassBuffList.lua`). With
-  the setting on, a Druid's button also offers Thorns to members whose
-  role is tank (`RoleOf`: `/bb role`, main-tank mark, group role, announced
-  or seen role), in parties and raids, never in PvP. Respect Skip Thorns
-  (`IGNORE_THORNS`) and the Fire Shield check (52). Thorns falls back to
-  base damage when its caster is far away, so a Druid far from the tank
-  leaves a weak one.
 - 55. Only the Druid with the most spell power Thorns the tanks (builds on
   54). With several BuffBot Druids in a raid, all of them offering Thorns
   on the same tanks wastes casts, and the strongest Thorns should win.
@@ -138,6 +130,7 @@ None open.
 
 ## Done
 
+- [x] 54. Thorns on tanks, behind a setting (off by default): a Druid's button also offers Thorns to other members whose `RoleOf` is tank, after the Druid's own, in parties and raids, never in PvP. Respects the cast order and the Fire Shield check. Thorns falls back to base damage when its caster is far away, so a Druid far from the tank leaves a weak one (see 55). "Thorns on tanks" in TESTING.md
 - [x] 52. Fire Shield blocks a weaker Thorns: a Druid's Thorns is skipped unless it beats Fire Shield by a point and shows as Skipped in `/bb status` (`BuffBot.BlockingEffect` in `ClassBuffList.lua`). Both auras report their damage in `points[1]`; the player's own Thorns is estimated from a base learned while it's up plus 6% of current nature spell power. "Fire Shield and Thorns" in TESTING.md
 - [x] 47. Button not hiding in battlegrounds, where aura lookups come back empty: `AurasUnreadable` also checks `C_Secrets.ShouldAurasBeSecret()` (2.6.8, `d065acc`). Confirmed in battlegrounds by the developer (2026-12-07)
 - [x] 32. Stale roles after a spec swap, for members without BuffBot (2.8): Forever sets a member's group role from the build on a swap between healer or tank and damage, and `ROLE_CHANGED_INFORM` drops their seen role and inspects them again. A swap between two damage builds (Feral to Balance, Enhancement to Elemental) sends nothing and waits out the 30-minute expiry. Probe: "Another member's spec swap" in TESTING.md

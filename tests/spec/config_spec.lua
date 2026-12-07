@@ -8,6 +8,7 @@ describe("saved config", function()
             HIDE_TEXT = false,
             DEBUG_MODE = false,
             BLOODRAGE = false,
+            THORNS_ON_TANKS = false,
             PALADIN_BLESSING = "Blessing of Might",
             PALADIN_AURA = "Devotion Aura",
             MAGE_ARMOR = "Ice Armor",

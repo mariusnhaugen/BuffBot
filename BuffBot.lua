@@ -223,9 +223,10 @@ end
 -- back there once it runs out
 local oathTarget
 
--- The group without the player: Oath of Light is for someone else. It isn't
--- a group buff, so it ignores the group buffing setting.
-local function OathCandidates()
+-- The group without the player, for buffs that are for someone else: Oath
+-- of Light and Thorns on tanks. They aren't group buffs, so they ignore the
+-- group buffing setting.
+local function OtherMembers()
     local units = {}
     local prefix, count = "party", GetNumSubgroupMembers()
     if IsInRaid() then prefix, count = "raid", GetNumGroupMembers() end
@@ -243,7 +244,7 @@ end
 -- in the group but can't take it, since the player picks the target and the
 -- button never moves it.
 local function OathUnit()
-    local units = OathCandidates()
+    local units = OtherMembers()
     local name = BuffBot.SpellName("Oath of Light")
     for _, unit in ipairs(units) do
         if C_UnitAuras.GetAuraDataBySpellName(unit, name, "HELPFUL|PLAYER") then
@@ -424,6 +425,28 @@ end
 -- after the player's own buffs. The second result is true when a member in
 -- view is missing a buff out of range; the third lists buffs skipped for now,
 -- as "Buff (reason)".
+-- Thorns on the group's tanks, behind a setting: entries in group order, and
+-- the tanks with a stronger Fire Shield on the skipped list. True when a tank
+-- in view is missing it out of range. Never in PvP. A Thorns from another
+-- Druid counts until it drops off.
+local function AddTankThorns(missing, skipped)
+    if not BuffBot.config.THORNS_ON_TANKS or not IsInGroup() or BuffBot.InPvP() then return false end
+    local outOfRange = false
+    for _, unit in ipairs(OtherMembers()) do
+        if BuffBot.RoleOf(unit) == "tank" and CanSeeUnit(unit, "Thorns") and UnitMissing(unit, "Thorns") then
+            local blocker = BuffBot.BlockingEffect(unit, "Thorns")
+            if blocker then
+                table.insert(skipped, "Thorns on " .. BuffBot.NameOf(unit) .. " (" .. blocker .. " is stronger)")
+            elseif InRange(unit, "Thorns") then
+                table.insert(missing, { buff = "Thorns", unit = unit })
+            else
+                outOfRange = true
+            end
+        end
+    end
+    return outOfRange
+end
+
 function BuffBot.MissingBuffs()
     local missing = {}
     if BuffBot.AurasUnreadable() then return missing end
@@ -453,6 +476,9 @@ function BuffBot.MissingBuffs()
                 table.insert(skipped, currentBuff .. " (" .. reason .. ")")
             elseif UnitMissing("player", currentBuff) then
                 table.insert(missing, { buff = currentBuff, unit = "player" })
+            end
+            if currentBuff == "Thorns" then
+                outOfRange = AddTankThorns(missing, skipped) or outOfRange
             end
         end
     end

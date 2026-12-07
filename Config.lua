@@ -81,6 +81,7 @@ function BuffBot.GetDefaultConfig()
     defaultConfig.DEBUG_MODE = false
 
     defaultConfig.BLOODRAGE = false
+    defaultConfig.THORNS_ON_TANKS = false
     defaultConfig.PALADIN_BLESSING = "Blessing of Might"
     defaultConfig.PALADIN_AURA = "Devotion Aura"
     defaultConfig.MAGE_ARMOR = "Ice Armor"
@@ -460,6 +461,8 @@ function BuffBot.RegisterSettings()
 
     addCheckbox("BLOODRAGE", "Always try Bloodrage out of combat",
         "Cast Bloodrage before Battle Shout out of combat. \n\nCan cause error spam while Bloodrage is on cooldown.")
+    addCheckbox("THORNS_ON_TANKS", "Thorns on tanks",
+        "Druids also put Thorns on the group's tanks, not just on themselves. A tank is someone set as tank with /bb role, marked main tank, set as tank in the group, or seen tanking. Not in battlegrounds or arenas.")
     addCheckbox("CHEETAH_REMINDER", "Reminder to leave Cheetah",
         "Shows Aspect of the Hawk if you are in Aspect of the Cheetah/Pack")
 

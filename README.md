@@ -76,6 +76,10 @@ a poison running low on charges counts as missing.
   learned) or Mage Armor, for outside a raid and in one. Ice Armor and Mage
   Armor by default. Only the armor picked for where you are counts.
 - **Always try Bloodrage out of combat:** casts Bloodrage before Battle Shout.
+- **Thorns on tanks:** Druids also put Thorns on the group's tanks: anyone set
+  as tank with `/bb role`, marked main tank, set as tank in the group, or seen
+  tanking. Skipped under a stronger Fire Shield, and never in PvP. Off by
+  default.
 - **Paladin aura:** Retribution, Devotion, Fire, Frost or Shadow Resistance.
   Devotion until the one you pick is learned. Changing it swaps you to the
   new aura once; after that, any of your own auras counts as up, so you can
