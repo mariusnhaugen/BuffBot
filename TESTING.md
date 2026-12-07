@@ -176,7 +176,7 @@ With a Warlock's Imp casting Fire Shield on you, the button shouldn't offer Thor
 
 Also check, by casting Thorns with Fire Shield up: the exact error text, and whether every rank of Fire Shield blocks every rank of Thorns (a low-rank Fire Shield against your top Thorns). If a weaker Fire Shield lets Thorns through, the check needs ranks, like the scrolls.
 
-Result:
+Result (2026-12-07, developer): `C_Spell.GetSpellName(2947)` is `Fire Shield`. The error is "A more powerful spell is active" (from memory). Not checked: ranks. The strength is likely the damage reflected, so a Balance Druid with enough spell power may beat a weak Fire Shield, if Thorns scales with spell power on Forever (also asked in TODO 55). BuffBot skips Thorns anyway: a hidden cast that would have worked costs less than offering one that fails. To compare, `/dump C_UnitAuras.GetAuraDataBySpellName("player", "Fire Shield").points` with Fire Shield up would show whether the aura reports its damage (scrolls report nothing).
 
 ### Weapon buffs with a fishing pole (2.6.9)
 
