@@ -170,6 +170,14 @@ As a Paladin in a party, set a Warrior's role to tank from the party menu: the b
 
 Result:
 
+### Fire Shield and Thorns (Druid, TODO 52)
+
+With a Warlock's Imp casting Fire Shield on you, the button shouldn't offer Thorns, and `/bb status` lists it under Skipped as "Fire Shield is up". It comes back when Fire Shield drops. The check finds the aura by the name of spell 2947 (Imp's Fire Shield rank 1): `/dump C_Spell.GetSpellName(2947)` should print `Fire Shield`.
+
+Also check, by casting Thorns with Fire Shield up: the exact error text, and whether every rank of Fire Shield blocks every rank of Thorns (a low-rank Fire Shield against your top Thorns). If a weaker Fire Shield lets Thorns through, the check needs ranks, like the scrolls.
+
+Result:
+
 ### Weapon buffs with a fishing pole (2.6.9)
 
 With a fishing pole equipped, a Shaman shouldn't be offered an imbue and a Rogue shouldn't be offered poisons; `/bb status` lists them under Skipped as "fishing pole equipped". Swapping back to a weapon brings them back. The check reads the item's class and subclass:

@@ -108,6 +108,8 @@ local function SkipReason(buffString)
         if reason then return reason end
         if not BuffBot.PoisonItem(buffString) then return "none in your bags" end
     end
+    local blocker = BuffBot.BlockingEffect("player", buffString)
+    if blocker then return blocker .. " is up" end
     if BuffBot.IndexOf(buffString, BuffBot.uniqueBuffs) and not BuffBot.ForcingAura(buffString)
             and BuffBot.HasUniqueClassBuff() then
         return "another one is already up" -- auras and armors

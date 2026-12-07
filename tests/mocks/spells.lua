@@ -57,6 +57,7 @@ local byName = {
     -- WARLOCK
     ["Demon Skin"] = 687,
     ["Demon Armor"] = 706,
+    ["Fire Shield"] = 2947,
     -- WARRIOR
     ["Battle Shout"] = 6673,
     ["Bloodrage"] = 2687,

@@ -40,13 +40,6 @@ None open.
 ### Functionality
 
 - 48. Track camp buffs, and avoid overriding them, behind a setting.
-- 52. Treat Fire Shield as a thorns effect for Druids. Fire Shield is
-  stronger than Thorns, so Thorns can't go on a member who has it, and the
-  button shouldn't offer a cast that fails. Skip Thorns on a unit with Fire
-  Shield and show it in `/bb status` as Skipped, like the stronger scroll
-  check (41, `BuffBot.HasStrongerScroll` in `ClassBuffList.lua`). Thorns
-  comes back when Fire Shield drops. To check in game: the exact error
-  text, and whether every rank of Fire Shield blocks every rank of Thorns.
 - 53. Pet reminders. Remind classes with a pet to summon it when none is
   out, quiet in combat and while mounted or dead. Warlocks with the Soul
   Link talent also get a reminder to cast Soul Link while the pet is out
@@ -143,6 +136,7 @@ None open.
 
 ## Done
 
+- [x] 52. Fire Shield blocks Thorns: a Druid's Thorns is skipped while Fire Shield is up and shows as Skipped in `/bb status` (`BuffBot.BlockingEffect` in `ClassBuffList.lua`). Error text and ranks: "Fire Shield and Thorns" in TESTING.md
 - [x] 47. Button not hiding in battlegrounds, where aura lookups come back empty: `AurasUnreadable` also checks `C_Secrets.ShouldAurasBeSecret()` (2.6.8, `d065acc`). Confirmed in battlegrounds by the developer (2026-12-07)
 - [x] 32. Stale roles after a spec swap, for members without BuffBot (2.8): Forever sets a member's group role from the build on a swap between healer or tank and damage, and `ROLE_CHANGED_INFORM` drops their seen role and inspects them again. A swap between two damage builds (Feral to Balance, Enhancement to Elemental) sends nothing and waits out the 30-minute expiry. Probe: "Another member's spec swap" in TESTING.md
 - [x] 40. Roles from talents (2.8): signature talents (`SIGNATURES` in `Roles.lua`) replace points per tree, which Forever can't read, for the player (`IsPlayerSpell`) and by Inspect (`C_Traits`, config -1). Rejected: an own-role dropdown, since the talents answer it

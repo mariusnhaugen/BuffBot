@@ -150,6 +150,20 @@ function BuffBot.HasStrongerScroll(unit, buffString)
     return scroll ~= nil and scroll > rank
 end
 
+-- Stronger effects of the same kind that block a buff: Fire Shield beats
+-- Thorns, so a Thorns cast on someone with it fails. Any rank of Fire Shield
+-- counts.
+local BlockedBy = {
+    ["Thorns"] = { "Fire Shield" },
+}
+
+-- The effect on the unit that blocks the buff, or nil
+function BuffBot.BlockingEffect(unit, buffString)
+    for _, effect in ipairs(BlockedBy[buffString] or {}) do
+        if C_UnitAuras.GetAuraDataBySpellName(unit, BuffBot.SpellName(effect)) then return effect end
+    end
+end
+
 -- Single-target buffs the button also casts on group members
 BuffBot.GroupBuffs = {
     ["Mark of the Wild"] = true,
@@ -410,6 +424,7 @@ local spellIDTable = {
     -- WARLOCK
     ["Demon Skin"] = 687, -- Low level
     ["Demon Armor"] = 706,
+    ["Fire Shield"] = 2947, -- the Imp's, which blocks Thorns
     -- WARRIOR
     ["Battle Shout"] = 6673,
     ["Bloodrage"] = 2687,
