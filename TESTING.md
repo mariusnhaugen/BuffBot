@@ -178,6 +178,8 @@ Also check, by casting Thorns with Fire Shield up: the exact error text, and whe
 
 Result (2026-12-07, developer): `C_Spell.GetSpellName(2947)` is `Fire Shield`. The error is "A more powerful spell is active" (from memory). Not checked: ranks. The strength is likely the damage reflected, so a Balance Druid with enough spell power may beat a weak Fire Shield, if Thorns scales with spell power on Forever (also asked in TODO 55). BuffBot skips Thorns anyway: a hidden cast that would have worked costs less than offering one that fails. To compare, `/dump C_UnitAuras.GetAuraDataBySpellName("player", "Fire Shield").points` with Fire Shield up would show whether the aura reports its damage (scrolls report nothing).
 
+Result (2026-12-07, on a Warlock's target): it does. Rank 5 (`spellId` 11771) had `points = { 36 }`, the damage reflected. It scales with the Warlock's gear: the same Warlock with all gear off gave 30. So the strength can be compared, if Thorns' own aura reports its damage the same way: `/dump C_UnitAuras.GetAuraDataBySpellName("player", "Thorns").points` with Thorns up. Also to check: whether a tie blocks the cast.
+
 ### Weapon buffs with a fishing pole (2.6.9)
 
 With a fishing pole equipped, a Shaman shouldn't be offered an imbue and a Rogue shouldn't be offered poisons; `/bb status` lists them under Skipped as "fishing pole equipped". Swapping back to a weapon brings them back. The check reads the item's class and subclass:
