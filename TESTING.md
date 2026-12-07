@@ -146,6 +146,8 @@ With `party1` far away (another zone if you can): `/dump CanInspect("party1")`, 
 
 Result (2026-11-25): a party member several zones away was inspected from the party frame target: `BBL(-1)`, the spec and item links all came back. `CanInspect("party1")` is `true` at that range too, so the queue in `Roles.lua` can inspect anyone in the group, wherever they are.
 
+Exception (seen by the developer, 2026-12-07): a member inside an instance can't be inspected from outside it. Not yet checked: whether `CanInspect` is false then, or `NotifyInspect` just gets no `INSPECT_READY`.
+
 ### The inspect talent window (TODO 50)
 
 On retail, someone's talents open in a window of their own, separate from `InspectFrame`. BuffBot's Inspect queue only waits while `InspectFrame` is shown, so it could change the target of that window while you're reading it.

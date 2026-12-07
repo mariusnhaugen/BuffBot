@@ -96,26 +96,25 @@ None open.
 
 ### Role detection
 
-- 31. Roles in parties. Part 2 (29) gives raid members a role (tank,
-  melee, ranged, caster, healer) that picks their blessings; parties keep
-  the class lists for now. Inspect doesn't help while leveling: talents
-  rarely match the role a character fills in a dungeon. Signals that would:
-  the manual list, the group finder role (`TANK`, `HEALER`), and tanking
-  auras (Righteous Fury, Defensive Stance).
-  - Group finder role, probed in a party (2026-11-17, PROBE_RESULTS.md):
-    `UnitGroupRolesAssigned` works there, isn't secret, and
-    `PLAYER_ROLES_ASSIGNED` fires on a change, so it's usable. But members
-    are `DAMAGER` unless someone sets a role from the party menu or a role
-    check, so only `TANK`/`HEALER` mean anything.
-  - Group arithmetic: in a full 5-person party, a role only one member can
-    fill goes to them (3 Mages, a Priest and a Druid: the Druid tanks).
-    Keep the tank and healer classes in a table, since Forever may change
-    them.
-- 50. Inspect in parties, for Feral Druids and Enhancement Shamans without
-  BuffBot. BuffBot users announce their role (2.8), and in raids Inspect
-  now reads talents against the same signature list (2.8). Parties still
-  use the class lists for the rest, because Inspect only runs for Paladins
-  in a raid. Waits on "Inspect at any range" in TESTING.md.
+- 50. Roles in parties from Inspect, for Feral Druids and Enhancement
+  Shamans without BuffBot (replaces 31). Party blessings use only the group
+  role (`TANK`/`HEALER`) and announced roles today, and Inspect only runs
+  for Paladins in a raid. Inspect reaches party members at any range
+  ("Inspect at any range" in TESTING.md), so it can run in parties:
+  - [ ] `Inspects()` (`Roles.lua`): drop `IsInRaid()`.
+  - [ ] `RoleOf`: drop the `IsInRaid()` around seen and talent-aura roles.
+  - [ ] `BlessingFor` (`ClassBuffList.lua`): use `RoleOf` in parties too,
+    which also brings in `/bb role` and the main-tank mark there.
+  - [ ] `Waiting()` and `RaidUnitOf` only walk `raid1..N`: use party units
+    in a party, or the answer is dropped.
+  - [ ] Skip members in another instance. Inspect gets no answer from
+    inside an instance when you're outside it, so each attempt burns one
+    of `INSPECT_TRIES` and the member keeps the class default for the
+    session. Check the same instance before asking (`UnitPosition`'s
+    instance ID, or similar), and give tries back on zoning in.
+  - Caveat: while leveling, talents often don't match the role filled in a
+    dungeon. The group role and `/bb role` come before Inspect in `RoleOf`,
+    so they still override it.
 - 36. Share out other classes' raid buffs (distant future). Raid buffs
   are raid-wide, so there's nothing to split by subgroup. The scope is more
   like hiding the buff for some of the casters (two Mages: only one is
