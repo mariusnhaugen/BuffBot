@@ -1,8 +1,12 @@
 # BuffBot
 
-## 2.8.1 
+## 2.8.2
 
-- Roles inferred from points spent: As a fallback, your role is now assumed from the talent tree with the most points. 
+- Druids: Thorns on tanks. With "Buff your group" on, BuffBot offers Thorns to your group's tanks. In dungeons and raids it's tanks only (yourself included if you're tanking); in the open world you and the tanks.
+- Druids: With several BuffBot Druids in the group, only the one with the strongest Thorns offers it on tanks.
+- Druids: Thorns is no longer suggested on someone with a stronger Fire Shield (they block each other). Your Thorns strength is estimated from your nature spell power.
+- Roles in parties: Inspecting and roles now work in parties too, not only raids. `/bb status` lists every party role found.
+- Roles inferred from points spent: As a fallback, your role is now assumed from the talent tree with the most points.
 - Druids: Shredding Attacks now marks a cat. meow
 - Messages between BuffBot users now respect a messaging lockdown (such as during a boss encounter) and go out when lockdown lifts.
 

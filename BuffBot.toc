@@ -1,6 +1,6 @@
 ## Interface: 16001
-## Version: 2.8.1
-## Title: BuffBot |cff00ccff2.8.1|r
+## Version: 2.8.2
+## Title: BuffBot |cff00ccff2.8.2|r
 ## Author: Smiil
 ## Notes: |cff00ccffBuffBot|r - Maintenance buffs made easy.
 ## DefaultState: enabled
