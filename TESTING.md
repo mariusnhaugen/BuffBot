@@ -188,7 +188,7 @@ Spell power (2026-12-07, developer): Thorns no longer snapshots, it follows the 
 
 ### Thorns on tanks (Druid, TODO 54)
 
-The tank button on Thorns (Class Buff Order, Druid) should show lit, and its tooltip read "On tanks in groups". In an open-world party, set a member as tank (party menu, or `/bb role <name> tank`): the button offers Thorns on you, then on them, and the cast lands. A member not set as tank isn't offered it. With another Druid's Thorns on the tank, it isn't offered until that drops. In a dungeon, it's offered only on the tank, and `/bb status` lists yours as Skipped "only on tanks in instances"; set as tank yourself, you get it too. In a raid, the main tanks get it. In a battleground, only you. Greyed, only you everywhere.
+The tank button on Thorns (Class Buff Order, Druid) should show lit, and its tooltip read "On Tanks in groups". In an open-world party, set a member as tank (party menu, or `/bb role <name> tank`): the button offers Thorns on you, then on them, and the cast lands. A member not set as tank isn't offered it. With another Druid's Thorns on the tank, it isn't offered until that drops. In a dungeon, it's offered only on the tank, and `/bb status` lists yours as Skipped "only on tanks in instances"; set as tank yourself, you get it too. In a raid, the main tanks get it. In a battleground, only you. Greyed, only you everywhere.
 
 Result:
 

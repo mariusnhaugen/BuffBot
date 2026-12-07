@@ -100,8 +100,8 @@ BuffBot.TankButtons = {
     ["Thorns"] = {
         class = "DRUID",
         key = "THORNS_TANKS",
-        lit = { "On tanks in groups",
-            "In the open world, on you and the group's tanks. In dungeons and raids, only on the tanks, you included when you tank. Click to only put it on yourself." },
+        lit = { "On Tanks in groups",
+            "Only on tanks in instances. Includes yourself in open world. Click to only thorns yourself." },
         greyed = { "Only on yourself", "Click to also put it on the group's tanks." },
     },
 }
