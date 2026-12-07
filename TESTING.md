@@ -180,6 +180,8 @@ Result (2026-12-07, developer): `C_Spell.GetSpellName(2947)` is `Fire Shield`. T
 
 Result (2026-12-07, on a Warlock's target): it does. Rank 5 (`spellId` 11771) had `points = { 36 }`, the damage reflected. It scales with the Warlock's gear: the same Warlock with all gear off gave 30. So the strength can be compared, if Thorns' own aura reports its damage the same way: `/dump C_UnitAuras.GetAuraDataBySpellName("player", "Thorns").points` with Thorns up. Also to check: whether a tie blocks the cast.
 
+Result: Thorns reports its damage too (`{ 18 }`). A tie is assumed not to block. BuffBot now remembers the strength of the player's own Thorns whenever it's up, and skips Thorns only under a stronger Fire Shield ("Fire Shield is stronger" in `/bb status`). Until its own Thorns has been seen, or when Fire Shield reports no amount, it skips as before. To check: a Druid with a stronger Thorns is offered it over a Fire Shield, and the cast lands.
+
 ### Weapon buffs with a fishing pole (2.6.9)
 
 With a fishing pole equipped, a Shaman shouldn't be offered an imbue and a Rogue shouldn't be offered poisons; `/bb status` lists them under Skipped as "fishing pole equipped". Swapping back to a weapon brings them back. The check reads the item's class and subclass:

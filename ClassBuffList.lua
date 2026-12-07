@@ -150,17 +150,45 @@ function BuffBot.HasStrongerScroll(unit, buffString)
     return scroll ~= nil and scroll > rank
 end
 
--- Stronger effects of the same kind that block a buff: Fire Shield beats
--- Thorns, so a Thorns cast on someone with it fails. Any rank of Fire Shield
--- counts.
+-- Effects of the same kind that block a buff when stronger: Fire Shield
+-- beats a weaker Thorns ("A more powerful spell is active"). Both auras
+-- report the damage they deal back in points[1], and both scale with spell
+-- power (TESTING.md, "Fire Shield and Thorns"). A tie
+-- doesn't block.
 local BlockedBy = {
     ["Thorns"] = { "Fire Shield" },
 }
 
--- The effect on the unit that blocks the buff, or nil
+-- The strength of the player's own buff, last seen on the player. The buff
+-- can't say how strong it would be before it's cast, so the last one stands
+-- in, and it's kept fresh whenever the buff is up.
+local ownStrength = {}
+
+local function Strength(aura)
+    local amount = aura and aura.points and aura.points[1]
+    if type(amount) == "number" then return amount end
+end
+
+local function NoteOwnStrength(buffString)
+    local aura = C_UnitAuras.GetAuraDataBySpellName("player", BuffBot.SpellName(buffString))
+    local amount = aura and aura.sourceUnit == "player" and Strength(aura)
+    if amount then ownStrength[buffString] = amount end
+end
+
+-- The stronger effect on the unit that blocks the buff, or nil. With either
+-- strength unknown, the effect blocks: a hidden cast costs less than one that
+-- fails.
 function BuffBot.BlockingEffect(unit, buffString)
-    for _, effect in ipairs(BlockedBy[buffString] or {}) do
-        if C_UnitAuras.GetAuraDataBySpellName(unit, BuffBot.SpellName(effect)) then return effect end
+    local effects = BlockedBy[buffString]
+    if not effects then return nil end
+    NoteOwnStrength(buffString)
+    local own = ownStrength[buffString]
+    for _, effect in ipairs(effects) do
+        local aura = C_UnitAuras.GetAuraDataBySpellName(unit, BuffBot.SpellName(effect))
+        if aura then
+            local theirs = Strength(aura)
+            if not own or not theirs or theirs > own then return effect end
+        end
     end
 end
 
