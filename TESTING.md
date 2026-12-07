@@ -182,6 +182,8 @@ Result (2026-12-07, on a Warlock's target): it does. Rank 5 (`spellId` 11771) ha
 
 Result: Thorns reports its damage too (`{ 18 }`). A tie is assumed not to block. BuffBot now remembers the strength of the player's own Thorns whenever it's up, and skips Thorns only under a stronger Fire Shield ("Fire Shield is stronger" in `/bb status`). Until its own Thorns has been seen, or when Fire Shield reports no amount, it skips as before. To check: a Druid with a stronger Thorns is offered it over a Fire Shield, and the cast lands.
 
+Tooltip instead of the aura (2026-12-07, developer): could the description give the strength before the player's own Thorns has been seen? No. `C_Spell.GetSpellInfo("Thorns").spellID` is 9910 (the top rank, from the name), and its description said 19 while the aura said 18. With more spell power on, a recast aura said 22 and the description still 19: the description doesn't follow spell power, so it can't stand in for the aura.
+
 ### Weapon buffs with a fishing pole (2.6.9)
 
 With a fishing pole equipped, a Shaman shouldn't be offered an imbue and a Rogue shouldn't be offered poisons; `/bb status` lists them under Skipped as "fishing pole equipped". Swapping back to a weapon brings them back. The check reads the item's class and subclass:
