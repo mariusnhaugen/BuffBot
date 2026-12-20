@@ -1,5 +1,9 @@
 # BuffBot
 
+## Unreleased
+
+- Paladins: Oath of Light targeting clears it's cached target more often and should be more useful
+
 ## 2.8.3
 
 - Rogues: Fixed poisons not being asked for when already applied. oops.

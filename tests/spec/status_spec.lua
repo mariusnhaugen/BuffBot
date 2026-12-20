@@ -92,6 +92,53 @@ describe("/bb status", function()
         assert.is_true(has(lines, "Oath of Light: for your target, no tank found"))
     end)
 
+    describe("says why Oath of Light goes where it does", function()
+        local function oathLine(h)
+            for _, line in ipairs(printedBy(h, function() h:slash("status") end)) do
+                if line:find("Oath of Light: ", 1, true) then return line end
+            end
+        end
+        local function cast(h, unit) h:give("Oath of Light", { unit = unit, duration = 300 }) end
+        local function paladin()
+            return Addon.load({ class = "PALADIN", known = { "Oath of Light" } })
+        end
+
+        it("for the main tank", function()
+            local h = paladin()
+            h:joinRaid({ { class = "WARRIOR", name = "Tom Tank", mainTank = true } })
+            assert.equal("Oath of Light: for Tom Tank (the main tank)", oathLine(h))
+            cast(h, "raid2")
+            assert.equal("Oath of Light: on Tom Tank (the main tank)", oathLine(h))
+        end)
+
+        it("for a tank by role, with where the role came from", function()
+            local h = paladin()
+            h:joinParty({ { class = "DRUID", name = "Bea Bear", combatRole = "TANK" } })
+            assert.equal("Oath of Light: for Bea Bear (a tank (group))", oathLine(h))
+        end)
+
+        it("on someone the player picked by hand", function()
+            local h = paladin()
+            h:joinRaid({ { class = "PRIEST", name = "Pia Priest" }, { class = "WARRIOR", mainTank = true } })
+            cast(h, "raid2")
+            assert.equal("Oath of Light: on Pia Priest (you put it on them)", oathLine(h))
+            h:remove("Oath of Light", "raid2")
+            h:setMember("raid2", { dead = true })
+            assert.equal("Oath of Light: for Pia Priest (you put it on them), where it was last;"
+                .. " waiting, they're dead, offline or out of sight", oathLine(h))
+        end)
+
+        it("on the player's target while no tank is found", function()
+            local h = paladin()
+            h.state.instanceType = "raid"
+            h:joinRaid({ { class = "ROGUE", name = "Rob Rogue" } })
+            assert.equal("Oath of Light: for your target, no tank found", oathLine(h))
+            cast(h, "raid2")
+            assert.equal("Oath of Light: on Rob Rogue (your target, no tank found);"
+                .. " moves to a tank once one is found", oathLine(h))
+        end)
+    end)
+
     it("shows the player's blessing slot", function()
         local h = Addon.load({ class = "PALADIN", known = { "Blessing of Might", "Blessing of Kings" } })
         h.state.random = function() return 0.5 end

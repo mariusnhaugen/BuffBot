@@ -227,9 +227,20 @@ local function AddGroupBuff(missing, skipped, buffString, units)
     return outOfRange
 end
 
--- The unit the player's Oath of Light last went on, by full name, so it goes
--- back there once it runs out
-local oathTarget
+-- Who the player's Oath of Light should go back on once it runs out, by
+-- full name, and why it went there. A cast on the player's target while no
+-- tank was found isn't kept, so a stray target never holds the Oath over the
+-- tanks. Cleared on leaving the group.
+local oathKept, oathKeptWhy
+-- Who wears the Oath, by full name, and where the button last sent it (a
+-- name and why, or why alone for the player's target), so a new wearer can
+-- be told apart: the button's pick, or the player's own
+local oathWearer, oathOffer
+local TARGET_WHY = "your target, no tank found"
+
+function BuffBot.ForgetOathTarget()
+    oathKept, oathKeptWhy, oathWearer, oathOffer = nil, nil, nil, nil
+end
 
 -- The group without the player, for buffs that are for someone else: Oath
 -- of Light and Thorns on tanks. They aren't group buffs, so they ignore the
@@ -245,34 +256,62 @@ local function OtherMembers()
     return units
 end
 
--- The unit for the player's Oath of Light: wherever it is now, else where it
--- was last, else the main tank, else another tank, else "target" for the
--- player to pick one, only in a dungeon or raid, where a party without a
--- tank still has someone to keep it on. nil when the last target is still
--- in the group but can't take it, since the player picks the target and the
--- button never moves it.
+-- A new wearer of the player's Oath: kept unless it went on the player's
+-- target while no tank was found. Why comes from what the button offered,
+-- else the player put it there by hand.
+local function OathLanded(wearer)
+    oathWearer = wearer
+    local offer = oathOffer
+    if offer and offer.why == TARGET_WHY then
+        BuffBot.debug("Oath of Light is on", wearer, "(your target, not kept)")
+        return
+    end
+    oathKept = wearer
+    oathKeptWhy = offer and offer.name == wearer and offer.why or "you put it on them"
+    BuffBot.debug("Oath of Light is on", wearer, "(" .. oathKeptWhy .. ")")
+end
+
+-- The unit for the player's Oath of Light and why, and whether it's on them
+-- now: where it is, if kept; else where it was kept; else the main tank;
+-- else another tank; else where it is (an unkept target, until a tank turns
+-- up); else "target" for the player to pick one, only in a dungeon or raid,
+-- where a party without a tank still has someone to keep it on. nil when
+-- the kept target is still in the group but can't take it, since the
+-- player picked them and the button never moves it.
 local function OathUnit()
     local units = OtherMembers()
     local name = BuffBot.SpellName("Oath of Light")
+    local wearing
     for _, unit in ipairs(units) do
         if C_UnitAuras.GetAuraDataBySpellName(unit, name, "HELPFUL|PLAYER") then
-            local wearer = GetUnitName(unit, true)
-            if wearer ~= oathTarget then BuffBot.debug("Oath of Light is on", wearer) end
-            oathTarget = wearer
-            return unit
+            wearing = unit
+            break
         end
     end
+    local wearer = wearing and GetUnitName(wearing, true)
+    if wearer ~= oathWearer then
+        if wearer then OathLanded(wearer) else oathWearer = nil end
+    end
+    local function offer(unit, why, on)
+        oathOffer = unit and { name = unit ~= "target" and GetUnitName(unit, true) or nil, why = why }
+        return unit, why, on
+    end
+
+    if wearer and wearer == oathKept then return offer(wearing, oathKeptWhy, true) end
     for _, unit in ipairs(units) do
-        if oathTarget and GetUnitName(unit, true) == oathTarget then return unit end
+        if oathKept and GetUnitName(unit, true) == oathKept then return offer(unit, oathKeptWhy) end
     end
     for _, unit in ipairs(units) do
-        if GetPartyAssignment("MAINTANK", unit) then return unit end
+        if GetPartyAssignment("MAINTANK", unit) then return offer(unit, "the main tank") end
     end
     for _, unit in ipairs(units) do
-        if BuffBot.RoleOf(unit) == "tank" then return unit end
+        local role, source = BuffBot.RoleOf(unit)
+        if role == "tank" then return offer(unit, "a tank (" .. source .. ")") end
     end
+    if wearing then return offer(wearing, TARGET_WHY, true) end
     local _, instanceType = IsInInstance()
-    if instanceType == "party" or instanceType == "raid" then return "target" end
+    if instanceType == "party" or instanceType == "raid" then return offer("target", TARGET_WHY) end
+    return offer(nil)
 end
 
 -- The player's Oath of Light, when it's due on its unit, in a group and out
@@ -292,10 +331,22 @@ end
 local function OathStatus()
     if not IsInGroup() then return "not in a group" end
     if BuffBot.InPvP() then return "not in battlegrounds" end
-    local unit = OathUnit()
+    local unit, why, on = OathUnit()
     if not unit then return "no tank, and not in a dungeon or raid" end
     if unit == "target" then return "for your target, no tank found" end
-    return "for " .. BuffBot.NameOf(unit)
+    local who = BuffBot.NameOf(unit)
+    if on and why == TARGET_WHY then
+        return "on " .. who .. " (" .. why .. "); moves to a tank once one is found"
+    end
+    if on then return "on " .. who .. " (" .. why .. ")" end
+    local text = "for " .. who .. " (" .. why .. ")"
+    if GetUnitName(unit, true) == oathKept then text = text .. ", where it was last" end
+    if not CanSeeUnit(unit, "Oath of Light") then
+        text = text .. "; waiting, they're dead, offline or out of sight"
+    elseif not InRange(unit, "Oath of Light") then
+        text = text .. "; waiting, out of range"
+    end
+    return text
 end
 
 -- Fixed order for Greater Blessings on classes missing the same number

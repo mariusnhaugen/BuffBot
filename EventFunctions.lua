@@ -63,6 +63,7 @@ function events:ROLE_CHANGED_INFORM(changedName)
 end
 
 function events:GROUP_LEFT()
+    BuffBot.ForgetOathTarget()
     BuffBot.UpdateClassBuffList()
 end
 
