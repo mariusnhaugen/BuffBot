@@ -65,7 +65,7 @@ end
 function Harness:give(name, opts)
     local invSlot = name:match("^.+ on (1[67])$")
     if invSlot then
-        return self:enchantWeapon(2, nil, { slot = tonumber(invSlot) - 16, charges = 60 })
+        return self:enchantWeapon(3, nil, { slot = tonumber(invSlot) - 16, charges = 60 })
     end
     local english = self.state:englishName(name) or name
     if self.ns.WeaponImbues[english] then
@@ -128,7 +128,7 @@ function Harness:landTaxi()
     self.state:advance(1)
 end
 
--- type 2 for an oil, stone or poison, 3 for an imbue; timeLeft in ms (default
+-- type 2 for an oil or stone, 3 for an imbue or poison; timeLeft in ms (default
 -- 1 hour). opts: slot (0 main hand, the default, or 1 off hand), charges.
 function Harness:enchantWeapon(type, timeLeft, opts)
     opts = opts or {}

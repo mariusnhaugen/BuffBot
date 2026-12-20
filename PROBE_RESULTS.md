@@ -372,7 +372,14 @@ Casts work with the German names, the button moves on as buffs land, and the sug
 Result:
 Without: both entries have `hasEnchant=false`. With Rockbiter: the second entry has `hasEnchant=true`, `enchantType=3` (Imbue), `enchantID=29` and `timeLeft` in ms (an hour on Forever). `UNIT_INVENTORY_CHANGED` fires when it lands and when it drops.
 
-The numbers in `BuffBot.lua` come from the client enums. The argument is `Enum.WeaponSlot`: 0 main hand, 1 off hand, 2 ranged. `enchantType` is `Enum.ItemEnchantType`: 2 is Temporary (oils, stones and poisons) and 3 is Imbue (Shaman). Permanent enchants don't count. Poisons need both numbers per hand: `invSlot` (16, 17) for `GetInventoryItemID` and `/use`, and `weaponSlot` (0, 1) for `C_Item.GetWeaponEnchantInfo`.
+The numbers in `BuffBot.lua` come from the client enums. The argument is `Enum.WeaponSlot`: 0 main hand, 1 off hand, 2 ranged. `enchantType` is `Enum.ItemEnchantType`: 0 None, 1 Permanent, 2 Temporary (oils and stones) and 3 Imbue (Shaman imbues *and* Rogue poisons, see below). Permanent enchants don't count. Poisons need both numbers per hand: `invSlot` (16, 17) for `GetInventoryItemID` and `/use`, and `weaponSlot` (0, 1) for `C_Item.GetWeaponEnchantInfo`.
+
+## Poison enchant lookup (Rogue, dual wielding)
+
+`/dump C_Item.GetWeaponEnchantInfo(0), C_Item.GetWeaponEnchantInfo(1)` with a poison on each hand, then again after a few hits, and `/dump Enum.ItemEnchantType, Enum.WeaponSlot`
+
+Result:
+Poisons report `enchantType=3` (Imbue), not Temporary, in the second entry of each hand. Main hand: `enchantID=323`, `charges=60` counting down to 59 after hits, `timeLeft` of 30 minutes in ms. Off hand: `enchantID=22`, `charges=0` (a poison without charges). The enums match the numbers above, and off hand is weapon slot 1. Before 2.8.3, BuffBot looked for Temporary, so it never saw a poison and kept offering it.
 
 ## Shaman imbue IDs
 

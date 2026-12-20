@@ -31,14 +31,6 @@ Run each probe on the live servers with `/console scriptErrors 1`, and fill
 in the results. Once a probe has a result,
 move it to [PROBE_RESULTS.md](PROBE_RESULTS.md).
 
-### Poison enchant lookup (Rogue, dual wielding)
-
-Off hand is weapon slot 1. A poison should report `enchantType=2` (Temporary) with `charges` counting down as it procs.
-
-`/dump C_Item.GetWeaponEnchantInfo(0), C_Item.GetWeaponEnchantInfo(1)` with Instant Poison on each hand, then again after a few hits
-
-Result:
-
 ### Rogue poisons on the button
 
 With Instant Poison in the bags and nothing on the weapons, one press should apply it to the main hand (a 3-second cast), and the next press to the off hand. Removing a poison, or running low on charges, should bring it back. With none in the bags, the button should skip poisons, and buying some should bring them back.
@@ -57,9 +49,9 @@ Result:
 
 ### Poison and weightstone together (Rogue)
 
-For the Rogue half of TODO 43. Both should report `enchantType=2`, so note the `enchantID` and `enchantIconID` of each, which entry each is in, and whether both stay on.
+A weightstone is Temporary (2) and a poison Imbue (3), so a stone on the main hand should no longer hide the poison: with a stone on and no poison, the button offers the main-hand poison, and once it lands the button moves on and the stone stays on.
 
-`/dump C_Item.GetWeaponEnchantInfo(0)` with a weightstone on the main hand, then again after adding Instant Poison. Repeat with Deadly Poison, and with another rank if you have one, to see whether the `enchantID` changes by rank.
+`/dump C_Item.GetWeaponEnchantInfo(0)` with both on: expected one entry with `enchantType=2` and one with `enchantType=3`
 
 Result:
 
@@ -345,8 +337,7 @@ Result:
 
 Checks still waiting for a character of the right level or a tester. The steps are in each check above. Tick one off once it has passed on the live servers, and write its result above.
 
-- [ ] [Poison enchant lookup](#poison-enchant-lookup-rogue-dual-wielding): needs a dual-wielding Rogue
-- [ ] [Rogue poisons on the button](#rogue-poisons-on-the-button): the same Rogue, with poisons in the bags
+- [ ] [Rogue poisons on the button](#rogue-poisons-on-the-button): a dual-wielding Rogue, with poisons in the bags
 - [ ] [Group versions and reagents](#group-versions-and-reagents-at-the-level-of-the-group-buffs): Gift of the Wild, Arcane Brilliance, Prayer of Fortitude and Prayer of Spirit need level 48 to 60, which the beta's cap of 30 kept out of reach. Includes Reagent Economy being detected by its spell ID
 - [ ] [Tracking in battlegrounds and combat](#tracking-in-battlegrounds-and-combat): dying in a battleground and getting resurrected in combat
 - [ ] Two Paladins, for blessing sharing: both cast Blessing of Might on the same target (does the second replace the first, or fail?), and `C_UnitAuras.GetAuraDataBySpellName("party1", "Blessing of Might", "HELPFUL|PLAYER")` returns `nil` when only the other Paladin's Might is on party1. Different Paladins' blessings stacking on one target is assumed, as in Classic

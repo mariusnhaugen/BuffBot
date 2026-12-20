@@ -32,11 +32,9 @@ None open.
   (`BuffBot.lua`) counted any Temporary enchant as the buff.
   - [x] Shaman: an imbue only counts an imbue (`enchantType` 3), and its
     running low doesn't depend on the oil (2.6.9, `62eca96`).
-  - [ ] Rogue: a poison is Temporary (2) like a weightstone, so the type
-    can't tell them apart, and a weightstone still hides the poison. Waits
-    on the "Poison and weightstone together" probe in `TESTING.md` for how
-    the two show up: likely a table of poison `enchantID`s. Guessing the
-    IDs risks offering a poison over one that's already on.
+  - [x] Rogue: poisons turned out to be Imbue (3) on Forever, not
+    Temporary, so a poison only counts a poison and an oil or stone
+    never hides it (2.8.3). Checking both together is in `TESTING.md`.
 ### Functionality
 
 - 48. Track camp buffs, and avoid overriding them, behind a setting.

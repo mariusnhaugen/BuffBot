@@ -1,5 +1,9 @@
 # BuffBot
 
+## Unreleased
+
+- Rogues: Fixed poisons not being asked for when already applied. oops.
+
 ## 2.8.2
 
 - Druids: Thorns on tanks. With "Buff your group" on, BuffBot offers Thorns to your group's tanks. In dungeons and raids it's tanks only (yourself included if you're tanking); in the open world you and the tanks.

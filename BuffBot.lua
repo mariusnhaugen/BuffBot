@@ -642,13 +642,13 @@ function BuffBot.CheckPlayerBuffs()
 end
 
 local WEAPON_MAINHAND = 0                     --0,1,2 are mh,oh,ranged
-local ENCHANT_TEMPORARY, ENCHANT_IMBUE = 2, 3 --enchantType
+local ENCHANT_IMBUE = 3 --enchantType: Temporary (2) is an oil or stone
 local LOW_CHARGES = 10
 
 -- Whether the weapon has an enchant of this type that isn't running low.
--- Oils and stones stack with Shaman imbues on Forever, so an imbue only
--- looks for an imbue. A poison is Temporary like an oil or stone, so it
--- still counts them.
+-- Oils and stones are Temporary and stack with weapon buffs on Forever.
+-- Shaman imbues and Rogue poisons are both Imbue, so an oil or stone
+-- never counts as either.
 function BuffBot.HasWeaponEnchant(weaponSlot, enchantType)
     for _, enchant in ipairs(C_Item.GetWeaponEnchantInfo(weaponSlot or WEAPON_MAINHAND) or {}) do
         -- Expiring like a buff: under 5 minutes left (timeLeft is in ms), or
@@ -668,7 +668,7 @@ function BuffBot.UnitHasAssignedBuff(unit, buffString)
     end
     local poison = BuffBot.WeaponPoisons[buffString]
     if poison then
-        return unit == "player" and BuffBot.HasWeaponEnchant(poison.weaponSlot, ENCHANT_TEMPORARY)
+        return unit == "player" and BuffBot.HasWeaponEnchant(poison.weaponSlot, ENCHANT_IMBUE)
     end
 
     local filter = BuffBot.OwnOnlyBuffs[buffString] and "HELPFUL|PLAYER" or nil
