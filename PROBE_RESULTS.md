@@ -381,6 +381,13 @@ The numbers in `BuffBot.lua` come from the client enums. The argument is `Enum.W
 Result:
 Poisons report `enchantType=3` (Imbue), not Temporary, in the second entry of each hand. Main hand: `enchantID=323`, `charges=60` counting down to 59 after hits, `timeLeft` of 30 minutes in ms. Off hand: `enchantID=22`, `charges=0` (a poison without charges). The enums match the numbers above, and off hand is weapon slot 1. Before 2.8.3, BuffBot looked for Temporary, so it never saw a poison and kept offering it.
 
+## Poison and weightstone on one weapon (Rogue)
+
+Applying a poison to a weapon that already has a weightstone, and the other way round
+
+Result:
+Both stay on the same weapon, and neither asks to replace the other, so the one-press poison button isn't stopped by a confirmation (checked by the developer, 2026-12-20).
+
 ## Shaman imbue IDs
 
 Should print Rockbiter Weapon, Flametongue Weapon, Frostbrand Weapon and Windfury Weapon.

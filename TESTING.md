@@ -49,7 +49,7 @@ Result:
 
 ### Poison and weightstone together (Rogue)
 
-A weightstone is Temporary (2) and a poison Imbue (3), so a stone on the main hand should no longer hide the poison: with a stone on and no poison, the button offers the main-hand poison, and once it lands the button moves on and the stone stays on.
+A weightstone is Temporary (2) and a poison Imbue (3), so a stone on the main hand should no longer hide the poison: with a stone on and no poison, the button offers the main-hand poison, and once it lands the button moves on and the stone stays on. (They share a weapon without a replace prompt: see `PROBE_RESULTS.md`.)
 
 `/dump C_Item.GetWeaponEnchantInfo(0)` with both on: expected one entry with `enchantType=2` and one with `enchantType=3`
 
