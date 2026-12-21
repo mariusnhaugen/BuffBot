@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- Paladins: Oath of Light targeting clears it's cached target more often and should be more useful
+- Paladins: Oath of Light targeting clears cached targets more often and should be more useful
+- Druids: Fixed Lua error spam related to sharing thorns. 
+- Druids: Tanking Druids now skip Thorns when another Druid has a stronger Thorns.
 
 ## 2.8.3
 
