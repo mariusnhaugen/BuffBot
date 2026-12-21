@@ -116,6 +116,14 @@ local function SkipReason(buffString)
             return "only on tanks in instances"
         end
     end
+    -- A tanking Druid is one of the tanks: when another BuffBot Druid has
+    -- the stronger Thorns, theirs goes on the player, and a weaker one put
+    -- on first would keep theirs off (any Druid's Thorns counts)
+    if buffString == "Thorns" and BuffBot.ThornsOnTanks() and IsInGroup() and not BuffBot.InPvP()
+            and BuffBot.RoleOf("player") == "tank" then
+        local takes, by = BuffBot.TakesTankThorns()
+        if not takes then return by .. " has the stronger Thorns" end
+    end
     local blocker = BuffBot.BlockingEffect("player", buffString)
     if blocker then return blocker .. " is stronger" end
     if BuffBot.IndexOf(buffString, BuffBot.uniqueBuffs) and not BuffBot.ForcingAura(buffString)

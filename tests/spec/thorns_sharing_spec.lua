@@ -192,6 +192,55 @@ describe("Thorns sharing", function()
             assert.same({ "Thorns > party1" }, h:buffUp())
         end)
 
+        describe("on a tanking Druid", function()
+            -- The player tanks, wearing no Thorns, its strength seen earlier
+            local function tankingDruid(instanceType)
+                local h = druid(30)
+                h:remove("Thorns")
+                h.state.combatRole = "TANK"
+                h.state.instanceType = instanceType
+                partyWithDruid(h)
+                return h
+            end
+
+            it("leaves Thorns on the player to a Druid with a stronger Thorns", function()
+                local h = tankingDruid("raid")
+                assert.same({ "Thorns", "Thorns > party1" }, h:buffUp())
+                h:receive("Dee Druid", "BT:v1:35", { channel = "PARTY" })
+                assert.is_nil(h:shown())
+                h:slash("status")
+                assert.is_true(h:printed("Thorns (Dee Druid has the stronger Thorns)"))
+            end)
+
+            it("keeps Thorns on the player over a weaker Thorns", function()
+                local h = tankingDruid("raid")
+                h:receive("Dee Druid", "BT:v1:25", { channel = "PARTY" })
+                assert.same({ "Thorns", "Thorns > party1" }, h:buffUp())
+            end)
+
+            it("takes Thorns on the player back when the stronger Druid is out of view", function()
+                local h = tankingDruid("raid")
+                h:receive("Dee Druid", "BT:v1:35", { channel = "PARTY" })
+                h:setMember("party2", { visible = false })
+                h:refresh()
+                assert.same({ "Thorns", "Thorns > party1" }, h:buffUp())
+            end)
+
+            it("leaves it to the stronger Druid in the open world too", function()
+                local h = tankingDruid("none")
+                h:receive("Dee Druid", "BT:v1:35", { channel = "PARTY" })
+                assert.is_nil(h:shown())
+            end)
+        end)
+
+        it("keeps Thorns on a Druid who isn't tanking in the open world", function()
+            local h = druid(30)
+            h:remove("Thorns")
+            partyWithDruid(h)
+            h:receive("Dee Druid", "BT:v1:35", { channel = "PARTY" })
+            assert.same({ "Thorns" }, h:buffUp())
+        end)
+
         it("names who takes them in /bb debug messaging", function()
             local h = druid(30)
             partyWithDruid(h)
