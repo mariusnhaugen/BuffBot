@@ -1,6 +1,6 @@
 # BuffBot
 
-## Unreleased
+## 2.8.4
 
 - Paladins: Oath of Light targeting clears cached targets more often and should be more useful
 - Druids: Fixed Lua error spam related to sharing thorns. 
