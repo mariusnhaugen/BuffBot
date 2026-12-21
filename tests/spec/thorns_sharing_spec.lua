@@ -56,6 +56,24 @@ describe("Thorns sharing", function()
             assert.same({ "BT?:v1", "BT:v1:18", "BT:v1:19", "BT:v1:22" }, thornsSent(h))
         end)
 
+        it("keeps the last readable spell power while the game hides it", function()
+            local h = druid(18)
+            h:joinParty({ { class = "WARRIOR" } })
+            h:remove("Thorns")
+            h.state.spellPower = 64
+            h:refresh()
+            h.state.spellPower = h.state.SECRET
+            h:refresh()
+            assert.same({ "BT?:v1", "BT:v1:18", "BT:v1:22" }, thornsSent(h))
+        end)
+
+        it("sends nothing while spell power has never been readable", function()
+            local h = Addon.load({ class = "DRUID", known = { "Thorns" }, secretSpellPower = true })
+            h:give("Thorns", { points = { 18 } })
+            h:joinParty({ { class = "WARRIOR" } })
+            assert.same({ "BT?:v1" }, thornsSent(h))
+        end)
+
         it("waits until out of combat", function()
             local h = druid(18)
             h:joinParty({ { class = "WARRIOR" } })

@@ -385,6 +385,7 @@ local M = {}
 --   name    the player's full name (default "Tester")
 --   keyBindings  key bindings, key -> action (default: none)
 --   missingAtlases  set of atlas names the client lacks (default: none)
+--   secretSpellPower  GetSpellBonusDamage returns a secret from the start
 function M.load(opts)
     opts = opts or {}
     local state = State.new(opts.class)
@@ -396,6 +397,7 @@ function M.load(opts)
     state:learn(unpack(opts.known or {}))
     if opts.raid then state.group, state.raid = true, true end
     if opts.keyBindings then state.keyBindings = opts.keyBindings end
+    if opts.secretSpellPower then state.spellPower = State.SECRET end
 
     local env = setmetatable({}, { __index = _G })
     env._G = env

@@ -166,14 +166,30 @@ local BlockedBy = {
 -- share. The tooltip can't stand in for it: it ignores spell power.
 local ownBase = {}
 
+-- The last spell power read per school. The game can hand it out as a secret,
+-- which add-on code can't do arithmetic on; spell power rarely moves, so the
+-- last readable value stands in until it can be read again.
+local lastPower = {}
+
 local function Strength(aura)
     local amount = aura and aura.points and aura.points[1]
-    if type(amount) == "number" then return amount end
+    if type(amount) == "number" and not issecretvalue(amount) then return amount end
+end
+
+-- The player's spell power for the school, or the last one read while it's a
+-- secret; nil if it has never been readable
+local function SpellPower(school)
+    local power = GetSpellBonusDamage(school) or 0
+    if issecretvalue(power) then return lastPower[school] end
+    lastPower[school] = power
+    return power
 end
 
 -- How strong the player's own buff would be now, or nil before it's been seen
+-- or while spell power has never been readable
 local function OwnStrength(buffString, scaling)
-    local power = GetSpellBonusDamage(scaling.school) or 0
+    local power = SpellPower(scaling.school)
+    if not power then return nil end
     local aura = C_UnitAuras.GetAuraDataBySpellName("player", BuffBot.SpellName(buffString))
     local amount = aura and aura.sourceUnit == "player" and Strength(aura)
     if amount then ownBase[buffString] = amount - scaling.coefficient * power end
