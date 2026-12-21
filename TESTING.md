@@ -38,6 +38,7 @@ With Instant Poison in the bags and nothing on the weapons, one press should app
 Press the BuffBot button, then right-click the poison icons by your buffs to remove them
 
 Result:
+On 2.8.3 (2026-12-21): with nothing on, the button shows Instant Poison. One press poisons the main hand, the next the off hand, and then the button hides. Removing the off-hand poison brings it back, and one press puts it back on. Not checked yet: low charges bringing it back (and whether that asks to replace the enchant), and skipping poisons with none in the bags.
 
 ### Shaman imbue with an oil or stone (2.6.9)
 
