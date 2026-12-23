@@ -31,6 +31,18 @@ Run each probe on the live servers with `/console scriptErrors 1`, and fill
 in the results. Once a probe has a result,
 move it to [PROBE_RESULTS.md](PROBE_RESULTS.md).
 
+### Size sliders
+
+With a buff missing, so the button shows, open `/bb` and drag **Icon Size** and **Text Size**, and use the arrows at their ends. The button and the text should change as you drag, the lines should stay under the button without overlapping, and the number to the right should follow. Both should survive `/reload`. Set Icon Size in combat: no error, and the new size shows after.
+
+Result:
+
+### Borderless Icon
+
+With a buff missing, open `/bb` and tick **Borderless Icon**. The icon's border should disappear straight away, with no part of the border left on any side, and stay gone when the button moves on to another buff and after `/reload`. Unticking brings it back.
+
+Result:
+
 ### Rogue poisons on the button
 
 With Instant Poison in the bags and nothing on the weapons, one press should apply it to the main hand (a 3-second cast), and the next press to the off hand. Removing a poison, or running low on charges, should bring it back. With none in the bags, the button should skip poisons, and buying some should bring them back.

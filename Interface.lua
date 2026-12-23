@@ -2,6 +2,8 @@ local _, BuffBot = ...
 local macroButton;
 
 local LEFTBUTTON = 'LeftButton';
+-- How much Borderless Icon crops off each edge: the border drawn into the game's icons
+local ICON_CROP = 0.08
 local REMINDER_ICON = "Interface\\Icons\\Spell_Misc_Food"
 
 -- Define blizzard Keybind
@@ -49,12 +51,28 @@ function BuffBot.UpdateIconVisibility()
     end
 end
 
+function BuffBot.UpdateIconBorder()
+    local icon = macroButton:GetNormalTexture()
+    if not icon then return end
+    local crop = BuffBot.config.BORDERLESS_ICON and ICON_CROP or 0
+    icon:SetTexCoord(crop, 1 - crop, crop, 1 - crop)
+end
+
+-- A secure button can't be resized in combat, so a change made there waits for
+-- the next time the button shows, which is only out of combat.
+function BuffBot.UpdateIconSize()
+    if InCombatLockdown() then return end
+    macroButton:SetSize(BuffBot.config.ICON_SIZE, BuffBot.config.ICON_SIZE)
+end
+
 local function ShowMacro(texture, macro)
     if texture then
         macroButton:SetNormalTexture(texture)
     end
     BuffBot.UpdateTint()
     BuffBot.UpdateIconVisibility()
+    BuffBot.UpdateIconBorder()
+    BuffBot.UpdateIconSize()
     macroButton:SetAttribute("macrotext1", macro) -- text for macro on left click
     macroButton:Show()
 end
@@ -139,7 +157,6 @@ macroButton = CreateFrame("Button", "BUFFBOT_MacroButton", UIParent, "SecureActi
 -- The secure handler only acts on the down or the up click, depending on ActionButtonUseKeyDown
 macroButton:RegisterForClicks("AnyUp", "AnyDown")
 macroButton:SetAttribute("type1", "macro") -- left click triggers macro
-macroButton:SetSize(48, 48)
 macroButton:SetClampedToScreen(true);
 BuffBot.SetMacroButtonDefaultPosition()
 
@@ -175,6 +192,15 @@ local function ClassLabel(class)
     return LOCALIZED_CLASS_NAMES_MALE[class] or class
 end
 
+-- One line of the suggestion list, at the Text Size setting in the game's own
+-- font. The lines hang under the button whatever its size.
+local function PlaceLine(line, index)
+    local size = BuffBot.config.TEXT_SIZE
+    local font, _, flags = line:GetFont()
+    line:SetFont(font, size, flags)
+    line:SetPoint("TOPLEFT", macroButton, "BOTTOMLEFT", 0, -2 - (index - 1) * (size + 3))
+end
+
 BuffBot.suggestionList = {}
 -- missing: the list the button just used; built here when called on its own
 function BuffBot.UpdateSuggestionList(missing)
@@ -189,8 +215,8 @@ function BuffBot.UpdateSuggestionList(missing)
     for i = 1, math.min(#missing, 5) do
         if not BuffBot.suggestionList[i] then
             BuffBot.suggestionList[i] = macroButton:CreateFontString(nil, "OVERLAY", "GameTooltipText")
-            BuffBot.suggestionList[i]:SetPoint("TOPLEFT", macroButton, 0, -35 + (i * -15))
         end
+        PlaceLine(BuffBot.suggestionList[i], i)
         local text = BuffBot.DisplayName(missing[i].buff)
         if missing[i].reminder then text = "Eat food (" .. text .. ")" end
         if missing[i].item then text = C_Item.GetItemNameByID(missing[i].item) or text end

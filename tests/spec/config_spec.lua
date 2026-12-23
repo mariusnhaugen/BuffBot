@@ -6,6 +6,9 @@ describe("saved config", function()
         assert.same({
             HIDE_ICON = false,
             HIDE_TEXT = false,
+            BORDERLESS_ICON = false,
+            ICON_SIZE = 48,
+            TEXT_SIZE = 12,
             DEBUG_MODE = false,
             BLOODRAGE = false,
             PALADIN_BLESSING = "Blessing of Might",
@@ -204,6 +207,8 @@ describe("settings panel", function()
     local checkboxes = {
         { "Hide Icon", "HIDE_ICON", { class = "WARRIOR", known = { "Battle Shout" } },
             function(h) return h.button:GetNormalTexture():GetAlpha() end },
+        { "Borderless Icon", "BORDERLESS_ICON", { class = "WARRIOR", known = { "Battle Shout" } },
+            function(h) return h.button:GetNormalTexture().calls.SetTexCoord end },
         { "Hide Text", "HIDE_TEXT", { class = "PRIEST", known = { "Power Word: Fortitude" } },
             function(h) return h:suggestions() end },
         { "Always try Bloodrage out of combat", "BLOODRAGE", { class = "WARRIOR", known = { "Battle Shout", "Bloodrage" } },
@@ -259,7 +264,7 @@ describe("settings panel", function()
         assert.same({}, h:suggestions())
     end)
 
-    it("puts tracking, group, then the class settings, under headers after the button", function()
+    it("puts appearance, tracking, consumables, group, then the class settings under headers", function()
         local h = Addon.load()
         local order = {}
         for _, control in ipairs(h.ns.settingsControls) do
@@ -272,7 +277,7 @@ describe("settings panel", function()
                 table.insert(order, control.label)
             end
         end
-        assert.same({ "text", "keybind", "button", "Tracking", "Auto tracking", "Auto Find Treasure", "Group",
+        assert.same({ "text", "keybind", "Appearance", "button", "Tracking", "Auto tracking", "Auto Find Treasure", "Consumables", "Group",
             "Buff your group", "Class Settings" }, order)
     end)
 
@@ -292,7 +297,7 @@ describe("settings panel", function()
     it("starts with the line on how to open the page and move the button", function()
         local h = Addon.load()
         showPage(h)
-        assert.equal("/bb or /buffbot opens this page. Alt+drag to move button. /bb help for more commands.",
+        assert.equal("/bb or /buffbot for settings. Alt+drag to move button. /bb help for more commands.",
             h.ns.settingsControls[1].line:GetText())
     end)
 
@@ -403,6 +408,50 @@ describe("settings panel", function()
         showPage(h)
         h:control("Hide Text").widget:Click()
         assert.is_true(h.ns.config.HIDE_TEXT)
+    end)
+
+    it("Icon Size resizes the button as the slider moves", function()
+        local h = Addon.load({ class = "WARRIOR", known = { "Battle Shout" } })
+        assert.same({ 48, 48 }, h.button.calls.SetSize)
+        showPage(h)
+        local slider = h:control("Icon Size").widget
+        assert.equal(48, slider.value)
+        slider:SetValue(64)
+        assert.equal(64, h.ns.config.ICON_SIZE)
+        assert.equal(64, slider.rightText)
+        assert.same({ 64, 64 }, h.button.calls.SetSize)
+    end)
+
+    it("Icon Size waits until after combat", function()
+        local h = Addon.load({ class = "WARRIOR", known = { "Battle Shout" } })
+        h:enterCombat()
+        h:control("Icon Size").widget:SetValue(64)
+        assert.same({ 48, 48 }, h.button.calls.SetSize)
+        h:leaveCombat()
+        assert.same({ 64, 64 }, h.button.calls.SetSize)
+    end)
+
+    it("Text Size resizes the suggestion list and spaces its lines", function()
+        local h = Addon.load({ class = "PRIEST", known = { "Power Word: Fortitude", "Inner Fire" } })
+        h:control("Text Size").widget:SetValue(20)
+        assert.equal(20, h.ns.config.TEXT_SIZE)
+        for i, offset in ipairs({ -2, -25 }) do
+            local line = h.ns.suggestionList[i]
+            assert.equal(20, (select(2, line:GetFont())))
+            assert.same({ "TOPLEFT", h.button, "BOTTOMLEFT", 0, offset }, { line:GetPoint() })
+        end
+    end)
+
+    it("uses the saved sizes, and Defaults puts them back", function()
+        local h = Addon.load({ class = "PRIEST", known = { "Inner Fire" }, saved = { ICON_SIZE = 32, TEXT_SIZE = 9 } })
+        assert.same({ 32, 32 }, h.button.calls.SetSize)
+        assert.equal(9, (select(2, h.ns.suggestionList[1]:GetFont())))
+        local page = showPage(h)
+        assert.equal(32, h:control("Icon Size").widget.value)
+        page:OnDefault()
+        assert.same({ 48, 48 }, h.button.calls.SetSize)
+        assert.equal(12, (select(2, h.ns.suggestionList[1]:GetFont())))
+        assert.equal(48, h:control("Icon Size").widget.value)
     end)
 
     it("picking from a dropdown changes its setting", function()

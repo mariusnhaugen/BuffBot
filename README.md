@@ -65,6 +65,8 @@ a poison running low on charges counts as missing.
 ## Settings
 
 - **Hide Icon / Hide Text:** text-only or icon-only buffing.
+- **Borderless Icon:** crops the icon's border for a cleaner look. Off by default.
+- **Icon Size / Text Size:** sliders for the button and the list under it.
 - **Reset Button Position.**
 - **Remind me to eat while leveling:** below the level cap, reminds you when
   you aren't Well Fed, since cooked food gives more XP from kills. It can't eat

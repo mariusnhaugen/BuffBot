@@ -93,6 +93,9 @@ function BuffBot.GetDefaultConfig()
     local defaultConfig = {}
     defaultConfig.HIDE_ICON = false
     defaultConfig.HIDE_TEXT = false
+    defaultConfig.BORDERLESS_ICON = false
+    defaultConfig.ICON_SIZE = 48
+    defaultConfig.TEXT_SIZE = 12
     defaultConfig.EAT_REMINDER = false
     defaultConfig.ARCANE_CENSER = false
     defaultConfig.DEBUG_MODE = false
@@ -249,6 +252,21 @@ local BUILD = {
         function control:Refresh() dropdown:GenerateMenu() end
         return ROW_HEIGHT
     end,
+    -- control.min, max and step; the value shows to the right of the slider
+    slider = function(parent, control)
+        local row = Row(parent, control)
+        local slider = CreateFrame("Frame", nil, row, "MinimalSliderWithSteppersTemplate")
+        slider:SetWidth(CONTROL_WIDTH - 30)
+        slider:SetPoint("LEFT", CONTROL_X, 0)
+        local function Round(value) return math.floor(value + 0.5) end
+        slider:Init(control.setting:GetValue(), control.min, control.max, (control.max - control.min) / control.step,
+            { [MinimalSliderWithSteppersMixin.Label.Right] = Round })
+        slider:RegisterCallback(MinimalSliderWithSteppersMixin.Event.OnValueChanged,
+            function(_, value) control.setting:SetValue(Round(value)) end, slider)
+        control.widget = slider
+        function control:Refresh() slider:SetValue(self.setting:GetValue()) end
+        return ROW_HEIGHT
+    end,
     keybind = function(parent, control)
         local row = Row(parent, control)
         -- Dark like the Key Bindings page's buttons: the same base template,
@@ -403,6 +421,11 @@ function BuffBot.RegisterSettings()
         addSetting("checkbox", key, label, tooltip, onChange)
     end
 
+    local function addSlider(key, label, tooltip, min, max, step, onChange)
+        local control = addSetting("slider", key, label, tooltip, onChange)
+        control.min, control.max, control.step = min, max, step
+    end
+
     -- values: the English names; nameOf gives the client's name for each,
     -- when the dropdown opens
     local function addDropdown(key, label, tooltip, values, nameOf, onChange)
@@ -418,22 +441,25 @@ function BuffBot.RegisterSettings()
     local function addHeader(label) add({ kind = "header", label = label }) end
 
     add({ kind = "text", text = function()
-        return "/bb or /buffbot opens this page. Alt+drag to move button. /bb help for more commands."
+        return "/bb or /buffbot for settings. Alt+drag to move button. /bb help for more commands."
     end })
 
     add({ kind = "keybind", label = "Cast key",
         tooltip = "Click, then press a key to cast BuffBot's button with it. Escape cancels, right-click clears it. It replaces whatever the key did before. Also under Key Bindings > BuffBot. Can't be changed in combat." })
+
+    addHeader("Appearance")
 
     addCheckbox("HIDE_ICON", "Hide Icon",
         "Hides the button icon for text-only buffing. The keybind (Key Bindings > BuffBot) and the text still work.",
         BuffBot.UpdateIconVisibility)
     addCheckbox("HIDE_TEXT", "Hide Text", "Hides the list of upcoming buffs under the button.",
         BuffBot.UpdateSuggestionList)
-    addCheckbox("EAT_REMINDER", "Remind me to eat while leveling",
-        "Below the level cap, reminds you when you aren't Well Fed. Cooked food gives more XP from kills. The button can't eat for you, so pressing it does nothing while the reminder shows.")
-    addCheckbox("ARCANE_CENSER", "Use Arcane Censer",
-        "When Magical Awareness is missing or has under 5 minutes left, and the Arcane Censer is in your bags, the button uses it.")
-
+    addCheckbox("BORDERLESS_ICON", "Borderless Icon", "Zooms in slightly, removing the border.",
+        BuffBot.UpdateIconBorder)
+    addSlider("ICON_SIZE", "Icon Size", "The size of the button. Changed in combat, it takes effect after.",
+        24, 96, 4, BuffBot.UpdateIconSize)
+    addSlider("TEXT_SIZE", "Text Size", "The size of the list of upcoming buffs under the button.",
+        8, 24, 1, BuffBot.UpdateSuggestionList)
     add({ kind = "button", label = "Button Position", buttonText = "Reset Button Position",
         tooltip = "Moves the button back to the middle of the screen. You can move it by holding Alt and dragging.",
         onClick = function()
@@ -467,6 +493,13 @@ function BuffBot.RegisterSettings()
     addCheckbox("TRACK_TREASURE", "Auto Find Treasure",
         "For Dwarves: Automatically cast Find Treasure. Triggers a 2nd global cooldown.",
         function() BuffBot.CastMissingTrackers() end)
+
+    addHeader("Consumables")
+
+    addCheckbox("EAT_REMINDER", "Remind me to eat while leveling",
+        "Below the level cap, reminds you when you aren't Well Fed. Cooked food gives more XP from kills. The button can't eat for you, so pressing it does nothing while the reminder shows.")
+    addCheckbox("ARCANE_CENSER", "Use Arcane Censer",
+        "When Magical Awareness is missing or has under 5 minutes left, and the Arcane Censer is in your bags, the button uses it.")
 
     addHeader("Group")
 

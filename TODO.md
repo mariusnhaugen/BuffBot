@@ -5,7 +5,11 @@ commit.
 
 ## Bugs
 
-None open.
+- 57. Buffs aren't downranked for low-level targets. A cast by name goes out
+  at the highest rank, so on a low-level player it fails with "Target is too
+  low level" and the button stays stuck on them. From the action bar the
+  game picks a lower rank itself. Any buff cast on others with a minimum
+  target level.
 
 ## Parked bugs
 
@@ -57,10 +61,6 @@ None open.
   turns off at 0.
 ### User Interface
 - 18. Settings page cleanup. Show only the current class's settings. General UX. (Paladin prio is done: the Paladin Blessings page.)
-- 25. Size sliders for the icon and the text. The icon scales the 48px
-  button (`SetSize`, out of combat only), and the text changes the font
-  size of the suggestion list. Both use the game's own slider, with no
-  library.
 - 34. A window for checking the raid's roles and fixing wrong ones.
   `/bb raid` prints roles and their sources to chat, but a long raid is
   hard to read there and a fix means typing `/bb role <name> <role>` per
@@ -100,6 +100,8 @@ None open.
 
 ## Done
 
+- [x] 58. Borderless Icon checkbox, off by default (2.8.5): crops 8% off each edge of the icon to hide its border. "Borderless Icon" in TESTING.md
+- [x] 25. Icon Size and Text Size sliders on the settings page, with the game's own slider (2.8.5). Changed in combat, the icon size waits until after. "Size sliders" in TESTING.md
 - [x] 50. Roles in parties (replaces 31): a Paladin buffing a party inspects hybrids the group role and announcements leave on the class default, as in a raid. Party blessings use `RoleOf` (manual, group role, announced, Inspect, talent auras), and a role from the class alone keeps the class list. `/bb role` works in parties. Zoning gives Inspect tries back to members still unplaced, since a member inside an instance doesn't answer from outside it. Not done: telling ahead of time that a member is in another instance. "Inspect in a party" in TESTING.md
 - [x] 55. Only the BuffBot Druid with the strongest Thorns offers it on the tanks (`ThornsSharing.lua`): Druids share their estimated Thorns strength as `BT`/`BT?` messages, the strongest in view takes every tank, ties by name, and a dead, offline or out-of-view Druid drops out. A Thorns already on a tank counts, so no Druid overwrites a weaker one. Protocol in `docs/plan/SPEC.md` "Thorns strength". "Thorns sharing" in TESTING.md
 - [x] 54. Thorns on tanks, with Buff your group on (no setting of its own, as Paladins don't pick who gets blessings): a Druid's button also offers Thorns to other members whose `RoleOf` is tank, after the Druid's own. In the open world on the Druid and the tanks; in a group in a dungeon or raid only on the tanks, the Druid included when tanking. Battlegrounds keep self-only. Respects the Fire Shield check. Thorns falls back to base damage when its caster is far away, so a Druid far from the tank leaves a weak one (see 55). "Thorns on tanks" in TESTING.md

@@ -77,6 +77,7 @@ read_globals = {
     "LE_PARTY_CATEGORY_HOME",
     "NotifyInspect",
     "LOCALIZED_CLASS_NAMES_MALE",
+    "MinimalSliderWithSteppersMixin",
     "Settings",
     "UIParent",
     "UnitClass",

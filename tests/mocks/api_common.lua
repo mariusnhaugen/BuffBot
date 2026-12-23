@@ -115,6 +115,11 @@ function Region:SetEnabled(enabled) self.disabled = not enabled end
 
 function Region:IsEnabled() return not self.disabled end
 
+-- Font strings start in their template's font
+function Region:GetFont() return unpack(self.font or { "Fonts\\FRIZQT__.TTF", 12, "" }) end
+
+function Region:SetFont(file, size, flags) self.font = { file, size, flags } end
+
 function Region:SetTextColor(r, g, b) self.textColor = { r, g, b } end
 
 function Region:SetText(text) self.text_ = text end
@@ -184,6 +189,30 @@ return function(state, env)
             end
             self.generator(self, root)
             self.menu = menu
+        end
+    end
+
+    -- The game's slider: SetValue snaps to a step and tells the callback
+    env.MinimalSliderWithSteppersMixin = {
+        Label = { Left = 1, Right = 2, Top = 3, Min = 4, Max = 5 },
+        Event = { OnValueChanged = "OnValueChanged" },
+    }
+    state.templates.MinimalSliderWithSteppersTemplate = function(frame)
+        function frame:Init(value, min, max, steps, formatters)
+            self.min, self.max, self.step, self.formatters = min, max, (max - min) / steps, formatters
+            self:SetValue(value)
+        end
+        function frame:RegisterCallback(event, fn, owner)
+            assert(event == "OnValueChanged")
+            self.callback, self.owner = fn, owner
+        end
+        function frame:SetValue(value)
+            value = math.max(self.min, math.min(self.max, value))
+            value = self.min + math.floor((value - self.min) / self.step + 0.5) * self.step
+            if value == self.value then return end
+            self.value = value
+            self.rightText = self.formatters[env.MinimalSliderWithSteppersMixin.Label.Right](value)
+            if self.callback then self.callback(self.owner, value) end
         end
     end
 
