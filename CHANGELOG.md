@@ -1,12 +1,11 @@
 # BuffBot
 
-## Unreleased
+## 2.8.5
 
-- Icon Size and Text Size: New sliders for the button and the list under it.
-- Borderless Icon: New setting that crops the icon's border for a cleaner look. Off by default.
-- Settings page: Icon and text settings are now under Appearance, and the eat reminder and Arcane Censer under Consumables.
-- Fixed the button moving when you press your keybind while holding Alt.
-- Fixed a Lua error when opening the settings with /bb in combat. They now open when combat ends.
+- Small Settings page overhaul
+- New sliders for button and text size. 
+- Borderless Icon setting for a bit of a cleaner look.
+- Some small bug fixes like keybinds moving the button + lua error. 
 
 ## 2.8.4
 
