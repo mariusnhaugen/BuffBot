@@ -364,6 +364,9 @@ return function(state, env)
         return nil
     end
 
+    -- The left mouse button itself; a keybind's click doesn't press it
+    function env.IsMouseButtonDown(button) return button == "LeftButton" and state.mouseDown == true end
+
     function env.IsAltKeyDown() return state.altDown == true end
 
     function env.IsShiftKeyDown() return state.shiftDown == true end

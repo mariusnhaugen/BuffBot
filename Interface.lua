@@ -143,8 +143,14 @@ macroButton:SetSize(48, 48)
 macroButton:SetClampedToScreen(true);
 BuffBot.SetMacroButtonDefaultPosition()
 
+-- The keybind runs this script too, as a left click, so a drag also needs the
+-- real mouse button held down over the button.
+local function IsMousePress()
+    return IsMouseButtonDown(LEFTBUTTON) and macroButton:IsMouseOver()
+end
+
 macroButton:SetScript('OnMouseDown', function(_, button)
-    if (button == LEFTBUTTON and IsAltKeyDown()) then
+    if (button == LEFTBUTTON and IsAltKeyDown() and IsMousePress()) then
         if (macroButton.draggableOverlay == nil) then
             macroButton.draggableOverlay = macroButton:CreateTexture(nil, "OVERLAY")
             macroButton.draggableOverlay:SetAllPoints()

@@ -58,6 +58,7 @@ read_globals = {
     "InspectFrame",
     "PlayerSpellsFrame",
     "IsAltKeyDown",
+    "IsMouseButtonDown",
     "IsControlKeyDown",
     "IsShiftKeyDown",
     "GameTooltip",

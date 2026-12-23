@@ -127,11 +127,24 @@ describe("saved config", function()
 
     it("saves the dragged position without the anchor frame", function()
         local h = Addon.load()
-        h.state.altDown = true
+        h.state.altDown, h.state.mouseDown, h.state.mouseOver = true, true, h.button
         h.button:GetScript("OnMouseDown")(h.button, "LeftButton")
         h.button:SetPoint("TOPLEFT", h.env.UIParent, "TOPLEFT", 50, -60)
         h.button:GetScript("OnMouseUp")(h.button, "LeftButton")
         assert.same({ point = "TOPLEFT", relativePoint = "TOPLEFT", x = 50, y = -60 }, h.ns.config.buttonPosition)
+    end)
+
+    it("doesn't move the button when the keybind is pressed with Alt held", function()
+        local h = Addon.load()
+        h.state.altDown = true
+        local function press() h.button:GetScript("OnMouseDown")(h.button, "LeftButton") end
+        press()
+        h.state.mouseOver = h.button
+        press()
+        -- Turning the camera with the left button, the mouse off the button
+        h.state.mouseOver, h.state.mouseDown = nil, true
+        press()
+        assert.is_nil(h.button.calls.StartMoving)
     end)
 end)
 
@@ -146,6 +159,20 @@ describe("slash commands", function()
         local h = Addon.load()
         h:slash("")
         assert.equal("BuffBot", h.state.openedCategory)
+    end)
+
+    it("/bb in combat opens the settings once, after combat", function()
+        local h = Addon.load()
+        h:enterCombat()
+        h:slash("")
+        assert.is_nil(h.state.openedCategory)
+        assert.is_true(h:printed("BuffBot: the settings will open after combat."))
+        h:leaveCombat()
+        assert.equal("BuffBot", h.state.openedCategory)
+        h.state.openedCategory = nil
+        h:enterCombat()
+        h:leaveCombat()
+        assert.is_nil(h.state.openedCategory)
     end)
 
     it("/bb buffs prints the current buff list", function()

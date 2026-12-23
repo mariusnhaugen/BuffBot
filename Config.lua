@@ -19,11 +19,28 @@ local function PrintHelp()
     for _, command in ipairs(COMMANDS) do print(command[1] .. " - " .. command[2]) end
 end
 
+-- Add-ons can't open the Settings window in combat, so it opens after
+local openAfterCombat = false
+
+function BuffBot.OpenSettings()
+    if InCombatLockdown() then
+        openAfterCombat = true
+        print("BuffBot: the settings will open after combat.")
+        return
+    end
+    openAfterCombat = false
+    Settings.OpenToCategory(category:GetID())
+end
+
+function BuffBot.OpenSettingsAfterCombat()
+    if openAfterCombat then BuffBot.OpenSettings() end
+end
+
 SLASH_BUFFBOTSETTINGS1 = "/bb";
 SLASH_BUFFBOTSETTINGS2 = "/buffbot";
 SlashCmdList.BUFFBOTSETTINGS = function(arg)
     if arg == "" then
-        Settings.OpenToCategory(category:GetID())
+        BuffBot.OpenSettings()
         return
     end
 

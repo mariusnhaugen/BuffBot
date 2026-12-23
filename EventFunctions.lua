@@ -170,6 +170,7 @@ function events:PLAYER_REGEN_ENABLED()
     BuffBot.StartInspecting()
     BuffBot.CheckPlayerBuffs()
     BuffBot.ResumeTrackingAfterCombat()
+    BuffBot.OpenSettingsAfterCombat()
 end
 
 function events:PLAYER_REGEN_DISABLED()
