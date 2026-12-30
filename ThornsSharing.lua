@@ -3,13 +3,14 @@ local _, BuffBot = ...
 -- Thorns strength shared between BuffBot Druids (TODO 55), so only the one
 -- with the strongest Thorns offers it on the group's tanks.
 --   BT:v1:<strength>   a Druid's Thorns damage as it would be now, rounded;
---                      "-" when the Druid stops offering Thorns on tanks,
---                      or doesn't know its strength
+--                      "?" while the Druid doesn't know its strength;
+--                      "-" when the Druid stops offering Thorns on tanks
 --   BT?:v1             a Druid who just joined or zoned asks for everyone's
 -- Druids send these while they buff the group, in a group, outside PvP.
 -- Clients before this version ignore them.
 
 local VERSION = "1"
+local UNKNOWN = "?" -- clients up to 2.8.5 read it as "-"
 local ANSWER_DELAY = 2 -- answers go out at random within this many seconds
 local ZONE_DELAY = 5 -- seconds after a loading screen before sharing again
 local ROSTER_WAIT = 2 -- seconds before a message from outside the roster is tried again
@@ -18,7 +19,7 @@ local sharing = false -- sending, at the last check
 local sent = nil -- the strength last sent, nil for none
 local lastSentAt = -1
 local unsent, requestUnsent = false, false
-local strengthOf = {} -- other Druids' strengths, by full name
+local strengthOf = {} -- other Druids' strengths or UNKNOWN, by full name
 
 local function Me()
     return GetUnitName("player", true)
@@ -61,14 +62,14 @@ local function Shares()
 end
 
 -- Sends the player's strength: always when forced (an answer), else only
--- when it moved by a point. Without one, "-" takes back what others may have
+-- when it moved by a point. Without one, "?" takes back what others may have
 -- heard before a /reload or respec, so they don't leave the tanks to this Druid.
 local function Announce(force)
     local strength = Rounded(BuffBot.OwnStrength("Thorns", GroupUnits()))
     if not strength then
         if not force and not sent then return end
         sent, lastSentAt = nil, GetTime()
-        unsent = not Send("BT:v" .. VERSION .. ":-")
+        unsent = not Send("BT:v" .. VERSION .. ":" .. UNKNOWN)
         return
     end
     if not force and sent and math.abs(strength - sent) < 1 then return end
@@ -105,7 +106,7 @@ function BuffBot.UpdateThornsSharing()
     local shares = Shares()
     if not shares then
         -- Still in the group: tell the others to stop waiting on this Druid
-        if sharing and sent and IsInGroup() and not BuffBot.InPvP() then Send("BT:v" .. VERSION .. ":-") end
+        if sharing and IsInGroup() and not BuffBot.InPvP() then Send("BT:v" .. VERSION .. ":-") end
         sharing, sent, unsent, requestUnsent = false, nil, false, false
         return
     end
@@ -144,17 +145,22 @@ function BuffBot.ReadyCheckForThorns()
     Answer()
 end
 
+local function Beats(name, theirs, me, mine)
+    if theirs == UNKNOWN then return not mine and name < me end
+    return not mine or theirs > mine or (theirs == mine and name < me)
+end
+
 -- Whether the player offers Thorns on the tanks: no BuffBot Druid in view
 -- has a stronger Thorns, and on a tie the first by name takes them. A Druid
 -- who's dead, offline or out of view doesn't count, so the next one takes
--- over. Before the player's own Thorns has been seen, any other Druid wins.
+-- over. A known strength beats an unknown one, and two unknown ones tie.
 function BuffBot.TakesTankThorns()
     local mine = Rounded(BuffBot.OwnStrength("Thorns"))
     local me = Me()
     for name, theirs in pairs(strengthOf) do
         local unit = UnitNamed(name)
         if unit and UnitIsConnected(unit) and UnitIsVisible(unit) and not UnitIsDeadOrGhost(unit)
-                and (not mine or theirs > mine or (theirs == mine and name < me)) then
+                and Beats(name, theirs, me, mine) then
             return false, name
         end
     end
@@ -178,7 +184,7 @@ function BuffBot.OnThornsMessage(text, sender, retried)
     if kind == "BT?" then
         Answer()
     elseif select(2, UnitClass(unit)) == "DRUID" then
-        strengthOf[sender] = tonumber(body)
+        strengthOf[sender] = body == UNKNOWN and UNKNOWN or tonumber(body)
         BuffBot.CheckPlayerBuffs()
     end
     return true
@@ -187,11 +193,11 @@ end
 -- For /bb debug messaging
 function BuffBot.ThornsReport()
     if BuffBot.playerclass ~= "DRUID" and not next(strengthOf) then return end
-    local mine = sharing and (sent and ("sent " .. sent) or "nothing sent, Thorns not seen yet")
+    local mine = sharing and (sent and ("sent " .. sent) or "sent as unknown, your Thorns not seen yet")
         or "not sharing, only while buffing the group"
     print("  Thorns strength: " .. mine .. ((unsent or requestUnsent) and ", waiting to resend" or ""))
     local heard = {}
-    for name, strength in pairs(strengthOf) do table.insert(heard, name .. " " .. strength) end
+    for name, strength in pairs(strengthOf) do table.insert(heard, name .. " " .. (strength == UNKNOWN and "unknown" or strength)) end
     table.sort(heard)
     print("  Thorns heard: " .. (#heard > 0 and table.concat(heard, ", ") or "none"))
     local takes, by = BuffBot.TakesTankThorns()

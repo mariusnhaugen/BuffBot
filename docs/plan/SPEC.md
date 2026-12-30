@@ -261,13 +261,13 @@ tanks (`ThornsSharing.lua`). Same prefix and channels as shared roles, and its
 own version, so it changes without touching `BR`. Older clients ignore it.
 
 ```
-BT:v1:<strength|->                  my Thorns damage as it would be now, rounded; "-" stops or unknown
+BT:v1:<strength|?|->                my Thorns damage as it would be now, rounded; "?" unknown, "-" stops
 BT?:v1                              a Druid who just joined or zoned asks for everyone's
 ```
 
 - Sent by a Druid with Buff your group on, in a group, outside PvP, and only
   out of combat. On joining, `BT?`, then `BT` (its strength is estimated from
-  a base learned off the aura and 6% of nature spell power), or `-` until the
+  a base learned off the aura and 6% of nature spell power), or `?` until the
   Druid's own Thorns has been seen, on itself or on a member in range. The
   base is saved per character, by Thorns rank and points in Balance, so it
   outlives a `/reload`. Both go out again 5 s after a loading screen, and
@@ -278,7 +278,8 @@ BT?:v1                              a Druid who just joined or zoned asks for ev
 - Only a Druid's `BT` counts. Each Druid compares the strengths heard from
   Druids in view (connected, visible, alive) with its own: the strongest
   takes every tank, a tie goes to the first by name, and a Druid whose own
-  Thorns hasn't been seen yet leaves the tanks to anyone who shared. A Druid
+  Thorns hasn't been seen yet leaves the tanks to anyone who shared a number;
+  when nobody has, the first by name takes them. A Druid
   out of view drops out, so the next one takes over. Strengths from members
   who left are forgotten.
 - A Thorns already on a tank counts, from anyone: no Druid overwrites a
