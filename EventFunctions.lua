@@ -121,8 +121,13 @@ function events:PLAYER_ENTERING_WORLD(isInitialLogin, isReloadingUi)
     if isInitialLogin or isReloadingUi then WarnTwoCopies() end
     BuffBot.EnteredWorld(isInitialLogin)
     BuffBot.ZonedForInspect()
+    BuffBot.ZonedForThorns()
     BuffBot.CheckPlayerBuffs()
     BuffBot.CastMissingTrackers()
+end
+
+function events:READY_CHECK()
+    BuffBot.ReadyCheckForThorns()
 end
 
 -- These fire before UnitOnTaxi changes, so re-check a moment later
@@ -258,6 +263,7 @@ events:RegisterEvent("PLAYER_ROLES_ASSIGNED")
 events:RegisterEvent("ROLE_CHANGED_INFORM")
 events:RegisterEvent("UNIT_CONNECTION")
 events:RegisterEvent("INSPECT_READY")
+events:RegisterEvent("READY_CHECK")
 
 events:RegisterEvent("SPELL_UPDATE_USABLE")
 events:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")

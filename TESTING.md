@@ -209,6 +209,11 @@ Result:
 
 Two BuffBot Druids in a party with a tank, both with Buff your group on and Thorns up on themselves. `/bb debug messaging` on each should show "Thorns heard:" with the other's strength, and "Thorns on tanks:" naming the stronger one. Only the stronger Druid's button offers Thorns on the tank. Put on spell power on the weaker one until it's stronger (a point or more, out of combat): the tank moves to it. The stronger one dying or leaving hands the tank to the other.
 
+After 2.8.5, also check:
+- `/reload` with no Thorns up: "Thorns strength: sent N" is still there.
+- On a character whose strength shows "not seen yet", cast Thorns on the tank only: it changes to "sent N". If it doesn't, compare `/dump C_UnitAuras.GetAuraDataBySpellName("target", "Thorns").spellId` with `/dump C_Spell.GetSpellInfo("Thorns").spellID`; they have to match.
+- With `/bb debug` on, zone in and start a ready check: `BT?:v1` and `BT:v1:N` go out about 5 s after zoning, and `BT:v1:N` within 2 s of the ready check.
+
 Result:
 
 ### Weapon buffs with a fishing pole (2.6.9)

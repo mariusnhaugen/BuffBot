@@ -3,13 +3,15 @@ local _, BuffBot = ...
 -- Thorns strength shared between BuffBot Druids (TODO 55), so only the one
 -- with the strongest Thorns offers it on the group's tanks.
 --   BT:v1:<strength>   a Druid's Thorns damage as it would be now, rounded;
---                      "-" when the Druid stops offering Thorns on tanks
---   BT?:v1             a Druid who just joined asks for everyone's
+--                      "-" when the Druid stops offering Thorns on tanks,
+--                      or doesn't know its strength
+--   BT?:v1             a Druid who just joined or zoned asks for everyone's
 -- Druids send these while they buff the group, in a group, outside PvP.
 -- Clients before this version ignore them.
 
 local VERSION = "1"
 local ANSWER_DELAY = 2 -- answers go out at random within this many seconds
+local ZONE_DELAY = 5 -- seconds after a loading screen before sharing again
 local ROSTER_WAIT = 2 -- seconds before a message from outside the roster is tried again
 
 local sharing = false -- sending, at the last check
@@ -59,10 +61,16 @@ local function Shares()
 end
 
 -- Sends the player's strength: always when forced (an answer), else only
--- when it moved by a point. Nothing before the player's Thorns has been seen.
+-- when it moved by a point. Without one, "-" takes back what others may have
+-- heard before a /reload or respec, so they don't leave the tanks to this Druid.
 local function Announce(force)
-    local strength = Rounded(BuffBot.OwnStrength("Thorns"))
-    if not strength then return end
+    local strength = Rounded(BuffBot.OwnStrength("Thorns", GroupUnits()))
+    if not strength then
+        if not force and not sent then return end
+        sent, lastSentAt = nil, GetTime()
+        unsent = not Send("BT:v" .. VERSION .. ":-")
+        return
+    end
     if not force and sent and math.abs(strength - sent) < 1 then return end
     sent, lastSentAt = strength, GetTime()
     unsent = not Send("BT:v" .. VERSION .. ":" .. strength)
@@ -116,6 +124,24 @@ function BuffBot.ResendThorns()
     if not sharing then return end
     if unsent then Announce(true) end
     if requestUnsent then Request() end
+end
+
+-- Asks for the others' strengths and sends the player's again, in case a
+-- message was lost to someone's loading screen. In combat it waits for the end.
+local function ShareAgain()
+    if not sharing then return end
+    unsent, requestUnsent = true, true
+    if not InCombatLockdown() then BuffBot.ResendThorns() end
+end
+
+-- After a loading screen, once the others have had time to finish theirs
+function BuffBot.ZonedForThorns()
+    C_Timer.After(ZONE_DELAY, ShareAgain)
+end
+
+-- On a ready check every Druid sends its strength, so nobody has to ask
+function BuffBot.ReadyCheckForThorns()
+    Answer()
 end
 
 -- Whether the player offers Thorns on the tanks: no BuffBot Druid in view

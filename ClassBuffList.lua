@@ -155,16 +155,25 @@ end
 -- block. Both auras report the damage they deal back in points[1], and both
 -- follow the caster's spell power live (TESTING.md, "Fire Shield and Thorns").
 -- school and coefficient give the player's own buff's spell power scaling:
--- Thorns is 6% of nature spell power (GetSpellBonusDamage index 4).
+-- Thorns is 6% of nature spell power (GetSpellBonusDamage index 4). tree is
+-- the talent tree with talents that improve it: Balance (TREES in Roles.lua).
 local BlockedBy = {
-    ["Thorns"] = { effects = { "Fire Shield" }, school = 4, coefficient = 0.06 },
+    ["Thorns"] = { effects = { "Fire Shield" }, school = 4, coefficient = 0.06, tree = 11328 },
 }
 
 -- The base strength of the player's own buff, without spell power, worked out
 -- from the buff whenever it's up. It can't be read once the buff has dropped,
 -- so the strength it would have now is the base plus the current spell power's
 -- share. The tooltip can't stand in for it: it ignores spell power.
-local ownBase = {}
+-- Saved per character in charConfig.STRENGTH, so it outlives a /reload, by
+-- buff and then by the rank and the points in the talent tree that improves
+-- it: a new rank or a respec starts over, and a dual spec keeps one for each.
+local function BaseKey(buffString, scaling)
+    local info = C_Spell.GetSpellInfo(BuffBot.SpellName(buffString))
+    if not info then return nil end
+    local points = BuffBot.OwnTreePoints()
+    return info.spellID .. ":" .. (points and (points[scaling.tree] or 0) or "?"), info.spellID
+end
 
 -- The last spell power read per school. The game can hand it out as a secret,
 -- which add-on code can't do arithmetic on; spell power rarely moves, so the
@@ -185,23 +194,48 @@ local function SpellPower(school)
     return power
 end
 
+-- The strength of the player's own buff on the unit, or nil. A lower rank
+-- than the player's best says nothing about the best.
+local function StrengthOn(unit, buffString, rank)
+    local aura = C_UnitAuras.GetAuraDataBySpellName(unit, BuffBot.SpellName(buffString))
+    if not aura or aura.sourceUnit ~= "player" then return nil end
+    if issecretvalue(aura.spellId) or aura.spellId ~= rank then return nil end
+    return Strength(aura)
+end
+
 -- How strong the player's own buff would be now, or nil before it's been seen
--- or while spell power has never been readable
-local function OwnStrength(buffString, scaling)
+-- or while spell power has never been readable. Read from the player, or while
+-- it's unknown from others given in units, who have to be near: on someone far
+-- away the buff falls back to its base damage.
+local function OwnStrength(buffString, scaling, units)
     local power = SpellPower(scaling.school)
-    if not power then return nil end
-    local aura = C_UnitAuras.GetAuraDataBySpellName("player", BuffBot.SpellName(buffString))
-    local amount = aura and aura.sourceUnit == "player" and Strength(aura)
-    if amount then ownBase[buffString] = amount - scaling.coefficient * power end
-    local base = ownBase[buffString]
-    return base and base + scaling.coefficient * power
+    local key, rank = BaseKey(buffString, scaling)
+    if not power or not key then return nil end
+    local saved = BuffBot.charConfig.STRENGTH or {}
+    local bases = saved[buffString] or {}
+    local amount = StrengthOn("player", buffString, rank)
+    if not bases[key] then
+        for _, unit in ipairs(units or {}) do
+            if amount then break end
+            if C_Spell.IsSpellInRange(BuffBot.SpellName(buffString), unit) == true then
+                amount = StrengthOn(unit, buffString, rank)
+            end
+        end
+    end
+    if amount then
+        bases[key] = amount - scaling.coefficient * power
+        saved[buffString] = bases
+        BuffBot.charConfig.STRENGTH = saved
+    end
+    return bases[key] and bases[key] + scaling.coefficient * power
 end
 
 -- How strong the player's own buff would be now, for sharing with other
--- casters of it (ThornsSharing.lua), or nil before it's been seen
-function BuffBot.OwnStrength(buffString)
+-- casters of it (ThornsSharing.lua), or nil before it's been seen on the
+-- player or one of the units
+function BuffBot.OwnStrength(buffString, units)
     local blocked = BlockedBy[buffString]
-    return blocked and OwnStrength(buffString, blocked)
+    return blocked and OwnStrength(buffString, blocked, units)
 end
 
 -- The stronger effect on the unit that blocks the buff, or nil. The player's

@@ -261,14 +261,17 @@ tanks (`ThornsSharing.lua`). Same prefix and channels as shared roles, and its
 own version, so it changes without touching `BR`. Older clients ignore it.
 
 ```
-BT:v1:<strength|->                  my Thorns damage as it would be now, rounded; "-" stops
-BT?:v1                              a Druid who just joined asks for everyone's
+BT:v1:<strength|->                  my Thorns damage as it would be now, rounded; "-" stops or unknown
+BT?:v1                              a Druid who just joined or zoned asks for everyone's
 ```
 
 - Sent by a Druid with Buff your group on, in a group, outside PvP, and only
-  out of combat. On joining, `BT?`, then `BT` once the Druid's own Thorns has
-  been seen (its strength is estimated from a base learned off the aura and
-  6% of nature spell power). Again whenever it moves by a point, checked on
+  out of combat. On joining, `BT?`, then `BT` (its strength is estimated from
+  a base learned off the aura and 6% of nature spell power), or `-` until the
+  Druid's own Thorns has been seen, on itself or on a member in range. The
+  base is saved per character, by Thorns rank and points in Balance, so it
+  outlives a `/reload`. Both go out again 5 s after a loading screen, and
+  `BT` within 2 s of a ready check, in case one was lost. Again whenever it moves by a point, checked on
   every buff check, so flasks, food and gear count. In answer to `BT?` after
   a random 0–2 s, unless it went out since. `-` when Buff your group is
   turned off while still in the group.
