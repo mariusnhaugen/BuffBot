@@ -1,9 +1,9 @@
 # BuffBot
 
-## Unreleased
+## 2.8.6
 
-- Druids: Your Thorns strength is now remembered between logins and reloads, and also learned from Thorns you cast on others. Before, a Druid without Thorns on themselves never told the other Druids their strength. While it's unknown, the others are now told that too.
-- Druids: Thorns strength is shared again after zoning and on ready checks, in case a message got lost.
+- Druids: Fixed Thorns strength not being shared with other Druids. It's now remembered between logins and learned from Thorns you cast on anyone.
+- Druids: Thorns strength is sent again after zoning and on ready checks.
 
 ## 2.8.5
 
